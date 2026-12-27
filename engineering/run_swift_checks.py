@@ -60,6 +60,13 @@ SWIFT_SUITES = [
             "tests/visionos/TouchSpeechChecks.swift",
         ],
     ),
+    (
+        "UnifiedGatewayChecks",
+        [
+            "visionos/HsinVision/App/UnifiedGatewayClient.swift",
+            "tests/visionos/UnifiedGatewayChecks.swift",
+        ],
+    ),
 ]
 
 

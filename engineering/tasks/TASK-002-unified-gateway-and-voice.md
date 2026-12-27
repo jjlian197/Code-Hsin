@@ -68,15 +68,19 @@
 
 | 前置条件 | 操作 | 预期结果 | 实际结果与证据 |
 | --- | --- | --- | --- |
-| 旧 iPhone 客户端不升级，连接新版 `mac-gateway` | 搜索歌曲、播放/暂停、控制场景、发起无 `character_id` 的 `/chat/stream` 与 `/chat/transcribe` | 全部功能与旧版完全一致，0 回归 | 未运行 |
-| AVP 未配对状态 | Bonjour 发现或手动输入地址 + 证书指纹 + 8 位配对码 | 配对成功并将令牌写入 Keychain；错误配对码返回 `401`，过期返回 `409`，高频触发 `429` | 未运行 |
-| AVP 已配对，分别选择「心」与「爱弥斯」 | 交替进行文字与主动开麦语音对话（中/日文） | 两角色会话历史、后端路由、TTS 音色严格隔离；首段文字通过 `delta` 实时显示，音频按句顺序播报 | 未运行 |
-| 对话生成或语音播放中途 | 点击取消、快速切换角色，或服务端撤销该设备令牌 | 立即触发 `/chat/cancel` 中止上游与 TTS；旧音频与迟到文本不再播放；撤销后后续请求返回 `401 device_revoked` | 未运行 |
-| 刻意断开 PC 桥接或停掉目标后端 | 分别用「心」和「爱弥斯」发消息及触发触摸语音 | 返回明确结构化错误并在设置/状态页可见；**绝不静默切换到其他角色 Agent 或云端回退** | 未运行 |
-| AVP 开启空间控制并发出移动指令 | 下发合法/非法空间意图，并上报 `accepted → executing → completed/cancelled` 回执 | 合法意图剥离标记不朗读并经 `spatial_intent` 下发；非法意图报 `spatial_intent_error`；回执按序号与身份严格校验 | 未运行 |
-| 覆盖升级与回退演练 | 覆盖安装新版 AVP Build；模拟 Mac 端回退旧版 `mac-gateway` | AVP 原有 16 项设置保留；Mac 侧 `launchctl` 切回旧软链后音箱与 iPhone 立即恢复 | 未运行 |
+| 旧 iPhone 客户端不升级，连接新版 `mac-gateway` | 搜索歌曲、播放/暂停、控制场景、发起无 `character_id` 的 `/chat/stream` 与 `/chat/transcribe` | 全部功能与旧版完全一致，0 回归 | 后端控制器默认路由单测通过（`test_unified_gateway.py`）；真实旧 iPhone 连网待 Mac mini 部署后验收 |
+| AVP 未配对状态 | Bonjour 发现或手动输入地址 + 证书指纹 + 8 位配对码 | 配对成功并将令牌写入 Keychain；错误配对码返回 `401`，过期返回 `409`，高频触发 `429` | `UnifiedGatewayPairing` / 请求构造单测通过；真机配对与 Keychain 写入待部署后验收 |
+| AVP 已配对，分别选择「心」与「爱弥斯」 | 交替进行文字与主动开麦语音对话（中/日文） | 两角色会话历史、后端路由、TTS 音色严格隔离；首段文字通过 `delta` 实时显示，音频按句顺序播报 | 离线契约单测通过（会话隔离、有界并发预合成、`delta` 先于慢 `segment`、触控 TTS 与 PC STT 路由） |
+| 对话生成或语音播放中途 | 点击取消、快速切换角色，或服务端撤销该设备令牌 | 立即触发 `/chat/cancel` 中止上游与 TTS；旧音频与迟到文本不再播放；撤销后后续请求返回 `401 device_revoked` | 取消中断单测通过（`cancel_turn` 立即中止并调用 `pc_bridge.cancel_request`）；真机听音待验收 |
+| 刻意断开 PC 桥接或停掉目标后端 | 分别用「心」和「爱弥斯」发消息及触发触摸语音 | 返回明确结构化错误并在设置/状态页可见；**绝不静默切换到其他角色 Agent 或云端回退** | 离线契约单测通过（`pc_bridge_unconfigured` 返回 503 且绝不回退到爱弥斯） |
+| AVP 开启空间控制并发出移动指令 | 下发合法/非法空间意图，并上报 `accepted → executing → completed/cancelled` 回执 | 合法意图剥离标记不朗读并经 `spatial_intent` 下发；非法意图报 `spatial_intent_error`；回执按序号与身份严格校验 | 离线契约单测通过（`spatial_intent_sidecar.py` 边界切分、参数校验、回执状态机与 SSE 流解析） |
+| 覆盖升级与回退演练 | 覆盖安装新版 AVP Build；模拟 Mac 端回退旧版 `mac-gateway` | AVP 原有 16 项设置保留；Mac 侧 `launchctl` 切回旧软链后音箱与 iPhone 立即恢复 | 待 Mac mini 部署阶段执行 |
 
 ## 交付与交接
-- **当前状态**：**方案已起草（规划阶段，未修改任何业务代码）**。
-- **前置建议**：建议先完成 [TASK-001](TASK-001-avp-build47-acceptance.md) 的 TestFlight Build 47 基础空间验收（或至少确认 Build 47 安装启动正常），再正式开工阶段 1，避免把底层空间问题与新网关迁移问题混在一起排查。
-- **下一条可执行步骤**：你审阅确认本任务单的接口约定与角色默认路由后，立即按 **阶段 1 → 阶段 2** 在 `aemeath-ios-remote/mac-gateway` 落地后端扩展与自动化契约测试。
+- **当前状态**：**阶段 1–3 核心代码与离线契约测试已落地并通过（未动线上运行中的 LaunchAgent，未改 `CompanionStore.swift` 既有 Build 47 逻辑）**。
+  - 爱弥斯已按用户确认**继续沿用本机 Hermes (`aemeath-voice`)**；心默认走 PC 桥接 Hermes 与 `hsin` 中日音色。
+  - 新增 `aemeath-ios-remote/mac-gateway/{spatial_intent_sidecar.py,pc_bridge_adapter.py,tests/test_unified_gateway.py}`，扩展 `ios_gateway.py` 与 `ios_gateway_extensions.py`（`test_unified_gateway.py` 10/10 OK）。
+  - 新增 `Code-Hsin/visionos/HsinVision/App/UnifiedGatewayClient.swift` 与 `tests/visionos/UnifiedGatewayChecks.swift`，已纳入 `engineering/run_swift_checks.py`。
+- **尚未完成（阶段 4）**：
+  - 将 `UnifiedGatewayClient.swift` 接入 Xcode 工程并替换 `CompanionStore.swift` 中的旧 WebSocket 通信（建议在 Build 47 真机验收完成后进行，以免混排问题）。
+  - 在 Mac mini 私有目录准备 `pc-bridge.json`（权限 `0600`），同步 `mac-gateway` 并做真机 iPhone 无回归 + AVP 配对/语音/空间指令联调。
