@@ -11,6 +11,7 @@
 - `src/core/platform_support.py`：macOS 原生窗口层级和 Spaces 策略。
 - `src/core/control_bridge.py`：把 HTTP/WS 请求排队交给 Qt 主线程。
 - `src/core/control_services.py`：后台 asyncio 线程及端口释放。
+- `src/core/motion_link.py`、`src/core/motion_bridge.py`：visionOS 动作库扫描与桌面桥接后台发送；命令行工具共用协议层，见 `docs/VISIONOS_MOTION_DEBUG.md`。
 - `src/core/app_config.py`、`src/core/user_settings.py`：配置合并、资源根目录、用户数据与本机设置保存。
 - `src/core/remote_voice.py`、`local_synthesizer.py`：SSH 语音客户端与桌面/PC 共用合成逻辑；PC 独立入口 `tools/hsin_pc_voice_server.py`，见 `docs/MACOS_PC_VOICE.md`。
 - `src/core/voice_player.py`、`tts_manager.py`、`stt_manager.py`、`chat_manager.py`：音频口型、合成、听写、流式聊天。

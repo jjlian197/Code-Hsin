@@ -25,6 +25,27 @@
 		A17 = {isa = PBXBuildFile; fileRef = B18; };
 		A18 = {isa = PBXBuildFile; fileRef = B19; };
 		A19 = {isa = PBXBuildFile; fileRef = B20; };
+		A20 = {isa = PBXBuildFile; fileRef = B21; };
+		A21 = {isa = PBXBuildFile; fileRef = B22; };
+		A22 = {isa = PBXBuildFile; fileRef = B23; };
+		A23 = {isa = PBXBuildFile; fileRef = B24; };
+		A24 = {isa = PBXBuildFile; fileRef = B25; };
+		A25 = {isa = PBXBuildFile; fileRef = B26; };
+		A26 = {isa = PBXBuildFile; fileRef = B27; };
+		A27 = {isa = PBXBuildFile; fileRef = B28; };
+		A28 = {isa = PBXBuildFile; fileRef = B29; };
+		A29 = {isa = PBXBuildFile; fileRef = B30; };
+		A30 = {isa = PBXBuildFile; fileRef = B31; };
+		A31 = {isa = PBXBuildFile; fileRef = B32; };
+		A32 = {isa = PBXBuildFile; fileRef = B33; };
+		A33 = {isa = PBXBuildFile; fileRef = B34; };
+		A34 = {isa = PBXBuildFile; fileRef = B35; };
+		A35 = {isa = PBXBuildFile; fileRef = B36; };
+		A36 = {isa = PBXBuildFile; fileRef = B37; };
+		A37 = {isa = PBXBuildFile; fileRef = B38; };
+		A38 = {isa = PBXBuildFile; fileRef = B39; };
+		A39 = {isa = PBXBuildFile; fileRef = B40; };
+		A40 = {isa = PBXBuildFile; fileRef = B41; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -47,6 +68,27 @@
 		B18 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoneCloth.swift; sourceTree = "<group>"; };
 		B19 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealityCloth.swift; sourceTree = "<group>"; };
 		B20 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSpeech.swift; sourceTree = "<group>"; };
+		B21 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionDebug.swift; sourceTree = "<group>"; };
+		B22 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPlacement.swift; sourceTree = "<group>"; };
+		B23 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacementPanel.swift; sourceTree = "<group>"; };
+		B24 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialSceneState.swift; sourceTree = "<group>"; };
+		B26 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialPanelLayout.swift; sourceTree = "<group>"; };
+		B25 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmersiveCompanionView.swift; sourceTree = "<group>"; };
+		B27 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialLocomotionController.swift; sourceTree = "<group>"; };
+		B28 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialNavigation.swift; sourceTree = "<group>"; };
+		B29 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialTrackingState.swift; sourceTree = "<group>"; };
+		B30 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialTrackingController.swift; sourceTree = "<group>"; };
+		B31 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomPlacementPanel.swift; sourceTree = "<group>"; };
+		B32 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialAnchorPersistence.swift; sourceTree = "<group>"; };
+		B33 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialGaitState.swift; sourceTree = "<group>"; };
+		B34 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialRoomMesh.swift; sourceTree = "<group>"; };
+		B35 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialRoomMeshLoader.swift; sourceTree = "<group>"; };
+		B36 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialRoomNavigation.swift; sourceTree = "<group>"; };
+		B37 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialFrameTiming.swift; sourceTree = "<group>"; };
+		B38 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialAnchorMotion.swift; sourceTree = "<group>"; };
+		B39 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialCompanionBehavior.swift; sourceTree = "<group>"; };
+		B40 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialIntent.swift; sourceTree = "<group>"; };
+		B41 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialModelCapability.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -82,7 +124,7 @@
 				B1 /* HsinVisionApp.swift */,
 				B2 /* CompanionStore.swift */,
 				B3 /* CompanionView.swift */,
-				B10, B11, B12, B13, B14, B15, B16, B17, B18, B19, B20,
+				B10, B11, B12, B13, B14, B15, B16, B17, B18, B19, B20, B21, B22, B23, B24, B25, B26, B27, B28, B29, B30, B31, B32, B33, B34, B35, B36, B37, B38, B39, B40, B41,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -171,7 +213,7 @@
 				A1 /* HsinVisionApp.swift in Sources */,
 				A2 /* CompanionStore.swift in Sources */,
 				A3 /* CompanionView.swift in Sources */,
-				A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19,
+				A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25, A26, A27, A28, A29, A30, A31, A32, A33, A34, A35, A36, A37, A38, A39, A40,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -200,7 +242,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HsinVision/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hsin Spatial";
@@ -222,7 +264,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HsinVision/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hsin Spatial";

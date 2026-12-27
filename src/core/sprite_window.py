@@ -17,6 +17,7 @@ from src.core.tts_manager import TTSManager
 from src.core.stt_manager import STTManager
 from src.core.voice_phrases import TOUCH_REPLIES, PREVIEW_PHRASES, TRUSTED_TOUCH_REPLIES, FOND_TOUCH_REPLIES
 from src.core.chat_manager import ChatManager
+from src.core.motion_bridge import MotionBridgeManager
 from src.core.pomodoro import PomodoroManager
 from src.core.mood import MoodManager
 from src.core.chat_backends import PROVIDERS
@@ -81,6 +82,8 @@ class HsinSpriteWindow(QMainWindow):
         self.stt = STTManager(config, self)
         self.stt.transcript.connect(self._microphone_transcript)
         self.stt.failed.connect(lambda error: self.show_message(error[:500], 8000))
+        self.motion_bridge = MotionBridgeManager(config, self)
+        self.motion_bridge_dialog = None
         self.chat.changed.connect(self._sync_microphone)
         self.tts.changed.connect(self._sync_microphone)
         self.voice_player.player.playbackStateChanged.connect(self._sync_microphone)
@@ -245,6 +248,7 @@ class HsinSpriteWindow(QMainWindow):
         menu.addAction("和心聊天…", self.open_chat)
         menu.addAction("设置…", self.open_settings)
         menu.addAction("番茄钟…", self.open_pomodoro)
+        menu.addAction("动作桥接…", self.open_motion_bridge)
         mood_menu = menu.addMenu("心情与好感度")
         self._mood_status_action = mood_menu.addAction("")
         self._mood_status_action.setEnabled(False)
@@ -547,6 +551,19 @@ class HsinSpriteWindow(QMainWindow):
         if self.chat_dialog is None:
             self.chat_dialog = ChatDialog(self)
         self.chat_dialog.open_near(self)
+
+    def open_motion_bridge(self):
+        from src.ui.motion_bridge_dialog import MotionBridgeDialog
+        if self.motion_bridge_dialog is None:
+            self.motion_bridge_dialog = MotionBridgeDialog(self)
+            self.motion_bridge_dialog.finished.connect(self._motion_bridge_closed)
+        self.motion_bridge_dialog.show()
+        self.motion_bridge_dialog.raise_()
+        self.motion_bridge_dialog.activateWindow()
+
+    def _motion_bridge_closed(self, *_):
+        self.motion_bridge_dialog.deleteLater()
+        self.motion_bridge_dialog = None
 
     def send_chat(self, text, language=None):
         self._record_interaction()
@@ -999,6 +1016,11 @@ class HsinSpriteWindow(QMainWindow):
         if self.chat_dialog:
             self.chat_dialog.close()
         self.tts.close()
+        if self.motion_bridge_dialog:
+            self.motion_bridge_dialog.close()
+            self.motion_bridge_dialog.deleteLater()
+            self.motion_bridge_dialog = None
+        self.motion_bridge.close()
         self.voice_player.cleanup()
         self.sprite_view.cleanup()
         if self.tray_icon:

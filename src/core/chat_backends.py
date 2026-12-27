@@ -127,9 +127,12 @@ class OpenClawBridge:
             await request("sessions.messages.subscribe", {"key": self.session_key}, pending)
             locale = ("请用日语回答，适合朗读。" if language == "ja" else "请用中文回答，适合朗读。") + reply_instruction(reply_length, language)
             complete = False
+            owned_run = uuid.uuid4().hex
             try:
-                await request("chat.send", {"sessionKey": self.session_key, "message": text + "\n\n【桌面对话语言】" + locale,
-                    "idempotencyKey": uuid.uuid4().hex}, pending)
+                accepted = await request("chat.send", {"sessionKey": self.session_key, "message": text + "\n\n【桌面对话语言】" + locale,
+                    "idempotencyKey": owned_run}, pending)
+                if accepted.get("runId", owned_run) != owned_run:
+                    raise RuntimeError("OpenClaw 回复任务编号不匹配")
                 last = ""
                 deadline = asyncio.get_running_loop().time() + 300
                 while asyncio.get_running_loop().time() < deadline:
@@ -137,7 +140,10 @@ class OpenClawBridge:
                     if frame.get("type") != "event":
                         continue
                     data = frame.get("payload", {})
-                    if data.get("sessionKey") != self.session_key:
+                    # The reference Agent session can also receive desktop input.
+                    # Bind to our submitted run so another client's text cannot
+                    # become a headset reply or a newly signed spatial command.
+                    if data.get("sessionKey") != self.session_key or data.get("runId") != owned_run:
                         continue
                     if frame.get("event") == "agent" and data.get("stream") == "assistant":
                         full = self.clean(data.get("data", {}).get("text", ""))
@@ -160,7 +166,7 @@ class OpenClawBridge:
             finally:
                 if not complete:
                     await ws.send(json.dumps({"type": "req", "id": "abort", "method": "chat.abort",
-                                              "params": {"sessionKey": self.session_key}}))
+                                              "params": {"sessionKey": self.session_key, "runId": owned_run}}))
         finally:
             await ws.close()
 

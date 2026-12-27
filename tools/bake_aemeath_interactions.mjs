@@ -1,3 +1,4 @@
+import {makeRig, channel, apply, worldPosition, aemeathBodyMapping, retargetWorldFrame, readSkinSamples, skinnedMinimumY as minimumSkinY} from './spatial_world_retarget.mjs';
 import {clothBone, spatialClothConfig} from './spatial_cloth_config.mjs';
 import {spatialHsinIdentity} from './spatial_hsin_identity.mjs';
 // Retarget calibrated body poses in world space; Aemeath's local GLB axes differ from PMX.
@@ -18,29 +19,9 @@ const binary = raw.subarray(28 + raw.readUInt32LE(12));
 const desktop = JSON.parse(fs.readFileSync(desktopPath));
 const source = JSON.parse(fs.readFileSync(sourcePath));
 if (spatialHsinIdentity(source.sha256).form !== 'first') throw new Error('Uncalibrated source pose');
-const makeRig = definitions => {
-  const nodes = definitions.map(definition => {
-    const bone = new THREE.Object3D(); bone.name = definition.name ?? '';
-    bone.position.fromArray(definition.translation ?? definition.position ?? [0, 0, 0]);
-    bone.quaternion.fromArray(definition.rotation ?? [0, 0, 0, 1]);
-    bone.scale.fromArray(definition.scale ?? [1, 1, 1]);
-    return bone;
-  });
-  const root = new THREE.Object3D();
-  definitions.forEach((definition, index) => {
-    if (definition.parent >= 0) nodes[definition.parent].add(nodes[index]); else root.add(nodes[index]);
-  });
-  root.updateMatrixWorld(true);
-  return {nodes, root, names: new Map(nodes.map((bone, index) => [bone.name, index]))};
-};
 const parents = new Map(model.nodes.flatMap((node, index) => (node.children ?? []).map(child => [child, index])));
 const target = makeRig(model.nodes.map((node, index) => ({...node, parent: parents.get(index) ?? -1})));
 const origin = makeRig(source.bones);
-const channel = rig => rig.nodes.map((bone, index) => [index, ...bone.position.toArray(), ...bone.quaternion.toArray()]);
-const apply = (rig, frame) => {
-  frame.forEach(values => { rig.nodes[values[0]].position.fromArray(values, 1); rig.nodes[values[0]].quaternion.fromArray(values, 4); });
-  rig.root.updateMatrixWorld(true);
-};
 const targetRest = channel(target);
 const idlePartial = desktop.motions.find(motion => motion.name === 'idle').frames[0];
 apply(target, idlePartial);
@@ -49,26 +30,9 @@ const sourceIdle = source.motions.find(motion => motion.name === 'idle').frames[
 apply(origin, sourceIdle);
 const originalWorld = origin.nodes.map(bone => bone.getWorldQuaternion(new THREE.Quaternion()));
 const targetWorld = target.nodes.map(bone => bone.getWorldQuaternion(new THREE.Quaternion()));
-const worldPosition = (rig, name) => rig.nodes[rig.names.get(name)].getWorldPosition(new THREE.Vector3());
 const heightRatio = worldPosition(target, '頭').y / worldPosition(origin, '頭').y;
-const mapping = new Map();
-const central = ['全ての親', 'センター', 'グルーブ', '腰', '下半身', '上半身', '上半身2', '首', '頭'];
-for (const name of central) if (target.names.has(name) && origin.names.has(name)) mapping.set(target.names.get(name), origin.names.get(name));
-for (const [suffix, prefix] of [['.L', '左'], ['.R', '右']]) {
-  for (const name of ['肩', '腕', 'ひじ', '手首', '足', 'ひざ', '足首', 'つま先']) {
-    if (target.names.has(name + suffix) && origin.names.has(prefix + name)) mapping.set(target.names.get(name + suffix), origin.names.get(prefix + name));
-  }
-  // The GLB skins its legs to the D chain; ordinary leg bones are control bones.
-  for (const [targetName, sourceName] of [['足D', '足'], ['ひざD', 'ひざ'], ['足首D', '足首'], ['足先EX', 'つま先']]) {
-    if (target.names.has(targetName + suffix) && origin.names.has(prefix + sourceName)) mapping.set(target.names.get(targetName + suffix), origin.names.get(prefix + sourceName));
-  }
-  for (const [name, targetIndex] of target.names) {
-    if (name.endsWith(suffix) && /指/.test(name)) {
-      const original = origin.names.get(prefix + name.slice(0, -2));
-      if (original !== undefined) mapping.set(targetIndex, original);
-    }
-  }
-}
+const mapping = aemeathBodyMapping(target.names, origin.names);
+const sourceParents = source.bones.map(bone => bone.parent);
 const ordered = [];
 const visit = bone => { if (bone !== target.root) ordered.push(target.nodes.indexOf(bone)); bone.children.forEach(visit); };
 visit(target.root);
@@ -119,21 +83,8 @@ const palmFrame = (rig, wristName, middleName, indexName, littleName) => {
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, normal));
 };
 const retarget = (sourceFrame, support) => {
-  apply(origin, sourceFrame); apply(target, targetIdle);
-  for (const targetIndex of ordered) {
-    const originalIndex = mapping.get(targetIndex);
-    if (originalIndex === undefined) continue;
-    const bone = target.nodes[targetIndex], originalBone = origin.nodes[originalIndex];
-    const desired = originalBone.getWorldQuaternion(new THREE.Quaternion()).multiply(originalWorld[originalIndex].clone().invert()).multiply(targetWorld[targetIndex]);
-    setWorldRotation(bone, desired);
-    const displacement = originalBone.position.clone().sub(new THREE.Vector3().fromArray(sourceIdle[originalIndex], 1));
-    const originalParent = source.bones[originalIndex].parent;
-    if (originalParent >= 0) displacement.applyQuaternion(originalWorld[originalParent]);
-    const targetParent = parents.get(targetIndex);
-    if (targetParent !== undefined) displacement.applyQuaternion(targetWorld[targetParent].clone().invert());
-    bone.position.fromArray(targetIdle[targetIndex], 1).add(displacement.multiplyScalar(heightRatio));
-    target.root.updateMatrixWorld(true);
-  }
+  retargetWorldFrame({origin, target, sourceFrame, sourceIdle, targetIdle, originalWorld, targetWorld,
+    ordered, mapping, sourceParents, targetParents: parents, heightRatio});
   if (support > 0) {
     for (const [suffix, prefix] of [['.L', '左'], ['.R', '右']]) {
       const goal = worldPosition(origin, prefix + '手首').sub(worldPosition(origin, '頭')).multiplyScalar(heightRatio).add(worldPosition(target, '頭'));
@@ -148,33 +99,11 @@ const retarget = (sourceFrame, support) => {
   return channel(target);
 };
 // Sample real linear-skinned vertices for fixed all-motion bounds, using this GLB's inverse binds.
-const accessor = index => {
-  const attribute = model.accessors[index], view = model.bufferViews[attribute.bufferView];
-  const widths = {SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16};
-  const bytes = {5121: 1, 5123: 2, 5125: 4, 5126: 4}[attribute.componentType];
-  const method = {5121: 'getUint8', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32'}[attribute.componentType];
-  const width = widths[attribute.type], stride = view.byteStride ?? width * bytes;
-  const buffer = new DataView(binary.buffer, binary.byteOffset, binary.byteLength);
-  return Array.from({length: attribute.count}, (_, row) => Array.from({length: width}, (_, column) => buffer[method]((view.byteOffset ?? 0) + (attribute.byteOffset ?? 0) + row * stride + column * bytes, true)));
-};
-const skin = model.skins[0];
-const inverse = accessor(skin.inverseBindMatrices).map(values => new THREE.Matrix4().fromArray(values));
-const vertices = model.meshes[0].primitives.flatMap((primitive, primitiveIndex) => {
-  if (primitiveIndex === 11) return []; // The exported character omits this unattached overlay plane.
-  const positions = accessor(primitive.attributes.POSITION), joints = accessor(primitive.attributes.JOINTS_0), weights = accessor(primitive.attributes.WEIGHTS_0);
-  return positions.map((position, index) => ({position, joints: joints[index], weights: weights[index], primitiveIndex}));
-});
+const {skin, inverse, vertices} = readSkinSamples(model, binary);
 const physicalVertices = vertices.filter(vertex => [12, 13, 15].includes(vertex.primitiveIndex));
 const skinnedMinimumY = frame => {
   apply(target, frame);
-  const matrices = skin.joints.map((joint, slot) => target.nodes[joint].matrixWorld.clone().multiply(inverse[slot]));
-  let lowest = Infinity;
-  for (const vertex of physicalVertices) {
-    const point = new THREE.Vector3();
-    for (let slot = 0; slot < 4; slot++) if (vertex.weights[slot] > 0) point.add(new THREE.Vector3().fromArray(vertex.position).applyMatrix4(matrices[vertex.joints[slot]]).multiplyScalar(vertex.weights[slot]));
-    lowest = Math.min(lowest, point.y);
-  }
-  return lowest;
+  return minimumSkinY(target, skin, inverse, physicalVertices);
 };
 const standingFloor = skinnedMinimumY(targetIdle);
 const groundFrame = (frame, planted) => {

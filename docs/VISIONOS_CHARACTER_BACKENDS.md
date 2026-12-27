@@ -24,3 +24,10 @@ PC 桥接增加 `/v1/hermes`，返回逐行 JSON 流；和 STT/TTS 共用 Bearer
 ## 1.0.0 触摸语音
 
 两角色头、手、胸、身体中日固定短句直接走既有 PC `/health` → `/v1/tts`，按角色选择 `hsin`／`aemeath`，不发给聊天 Agent，不改角色会话。音频通过现有播放器与口型链路播放；仅固定台词写入头显缓存，音色指纹变化后重新合成。需要已保存的 PC 桥接令牌。触摸语音可独立关闭，聊天、收音和持续语音会话期间暂停播报，侧躺回应保持姿态。
+
+
+## M5 / Build 37：现有 OpenClaw 凭据引用
+
+部分现有配置的 `token` 是 `store` 引用而非字符串。Mac 网关通过安装版本的公开 `secret-ref-runtime` SDK 在私有管道解析，继承已有 `OPENCLAW_CONFIG_PATH`／`OPENCLAW_STATE_DIR`，限制引用用于对应本机回环网关；不写配置、不记录凭据。普通字符串继续沿用原路径。OpenClaw 按本次 runId 接收回复与取消，保持原 `agent:main:main` 身份与设定。
+
+真实爱弥斯 Agent → 合法停止提议 → TTS WAV 已复验；测试音频丢弃，没有实际移动或播放。心仍使用 PC Hermes default，PC 语音桥接已部署更新并恢复；其 Hermes 服务尚待用户启动。完整门槛见 M5 计划。

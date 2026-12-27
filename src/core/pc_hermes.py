@@ -23,7 +23,9 @@ class PCHermesSessions:
         text, language = payload.get('text'), payload.get('language')
         reply_length = payload.get('reply_length', 'normal')
         if (not isinstance(identity, str) or not re.fullmatch(r'[a-f0-9]{32}', identity)
-                or not isinstance(text, str) or not 1 <= len(text.strip()) <= 4000
+                # A headset turn retains its 4k user-text limit and may append up
+                # to 4k of bounded spatial instructions; Agent ownership is unchanged.
+                or not isinstance(text, str) or not 1 <= len(text.strip()) <= 8192
                 or language not in ('zh', 'ja') or reply_length not in ('short', 'normal', 'detailed')):
             raise ValueError('Hermes 请求无效')
         with self.lock:

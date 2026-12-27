@@ -7,16 +7,18 @@ import ssl
 from aiohttp import web
 from src.core.app_config import DEFAULT_CONFIG, merge_config, read_yaml
 from src.core.vision_gateway import create_app
+from src.core.openclaw_credentials import openclaw_config_path, resolve_openclaw_token
 
 
 def reference_openclaw_settings(reference_config: Path) -> dict[str, str]:
     reference_chat = read_yaml(reference_config).get('voice_chat', {}).get('openclaw', {}) if reference_config.exists() else {}
     # Read existing endpoint credentials only; never modify or start the user's Agent.
-    local_gateway_file = Path.home() / '.openclaw/openclaw.json'
+    local_gateway_file = openclaw_config_path()
     local_gateway = json.loads(local_gateway_file.read_text()).get('gateway', {}) if local_gateway_file.exists() else {}
     reference_session = reference_chat.get('session') or 'agent:aemeath:main'
-    return {'url': reference_chat.get('gateway') or f"ws://127.0.0.1:{local_gateway.get('port', 18789)}/ws",
-            'token': reference_chat.get('token') or local_gateway.get('auth', {}).get('token', ''),
+    gateway_url = reference_chat.get('gateway') or f"ws://127.0.0.1:{local_gateway.get('port', 18789)}/ws"
+    token = resolve_openclaw_token(reference_chat.get('token') or local_gateway.get('auth', {}).get('token', ''), gateway_url, local_gateway_file)
+    return {'url': gateway_url, 'token': token,
             'session': reference_session,
             'agent': reference_session.split(':')[1] if reference_session.startswith('agent:') else 'aemeath'}
 

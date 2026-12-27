@@ -19,6 +19,7 @@ final class RealityCloth {
     private(set) var staticFrames = 0
     private(set) var lastBase: [ClothTransform] = []
     private(set) var lastSolved: [ClothTransform] = []
+    var sourceSHA256: String { solver.configuration.sourceSHA256 }
     var snapshot: [String: Any] {
         var receipt: [String: Any] = ["sourceSHA256": solver.configuration.sourceSHA256, "frames": frames, "steps": solver.steps, "particles": solver.configuration.nodes.count,
          "links": solver.configuration.links.count, "postGrants": solver.configuration.postGrants.count, "chestSprings": solver.configuration.chestSprings?.count ?? 0, "maximumChestAngle": solver.maximumChestAngle,
@@ -119,17 +120,11 @@ final class RealityCloth {
         status = (solver.configuration.chestSprings ?? []).isEmpty ? "实时衣发已开启" : "实时衣发与胸部动态已开启"
     }
     private func writePose(_ pose: SkeletalPose) {
-        guard let rig, var component = rig.components[SkeletalPosesComponent.self] else { return }
+        guard let rig else { return }
         var writesDefaultPalette = pose.id.isEmpty
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--physics-probe-component-write") { writesDefaultPalette = false }
         #endif
-        if let model = rig as? ModelEntity, writesDefaultPalette {
-            // Imported USD clips animate the ModelEntity default joint palette. Write
-            // that palette directly so the rendered skin and the exposed pose agree.
-            model.jointTransforms = Array(pose.jointTransforms)
-        } else {
-            component.poses.set(pose); rig.components.set(component)
-        }
+        writeRenderedSkeletalPose(pose, to: rig, writeModelPalette: writesDefaultPalette)
     }
 }

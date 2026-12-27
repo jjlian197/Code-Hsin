@@ -1,8 +1,14 @@
 # 心 · Hsin Spatial（visionOS 开发原型）
 
-2026-10-08：**AVP 已按用户授权覆盖安装 Build 9 Release（0.1），原有连接／角色设置保留；外观与真实互动待验收**。独立 SwiftUI／RealityKit 体积窗口，支持心一／二阶段与爱弥斯、角色音色、主动录音、文字聊天、PC／智谱 STT 和 Mac 网关。角色默认后端为心 → PC Hermes `default`、爱弥斯 → 参考 OpenClaw `agent:main:main`。
+**2026-12-27** · [Build 47 内测交接与下一步](../docs/PROJECT_HANDOFF.md) · [真机验收清单](../docs/VISIONOS_M5_AVP_ACCEPTANCE.md)。以下 Build 17 记录保留作历史参考。
+
+2026-10-09：**AVP 已更新安装 Build 17 Release（1.0.0），新增 A／T 参考姿势和 Mac 动作调试入口；模拟器联调通过，真机姿势外观与局域网接收待验收**。独立 SwiftUI／RealityKit 体积窗口，支持心一／二阶段与爱弥斯、角色音色、主动录音、文字聊天、PC／智谱 STT 和 Mac 网关。角色默认后端为心 → PC Hermes `default`、爱弥斯 → 参考 OpenClaw `agent:main:main`。
 
 当前主线为阶段 1–3 的实装核查与补缺；面部表现方面，Build 6 已合并相关面部网格以修复睫毛同步，并接入五口型与平滑过渡，开发侧验证完成，AVP 验收待完成。阶段 1、2 的基础实现已交付，仍有 AVP 验收待办；完整进度和完成标准以 [迁移计划](../docs/VISIONOS_PARITY_PLAN.md) 为准。Hsin 转换步骤见 [私有资源转换](../docs/VISIONOS_HSIN_ASSETS.md)，后端说明见 [角色后端](../docs/VISIONOS_CHARACTER_BACKENDS.md)。全景空间与完整 macOS 功能迁移尚未完成。
+
+## 动作调试
+
+Build 17 新增心两种形态的 A／T 参考姿势与 Mac 局域网动作接收端。设置 → 动作调试中开启，端口 18767，使用每次开启生成的临时配对码。支持发送完整姿势 JSON、整段时间轴片段（`clip`，上传后头显本地插值循环）、播放内置动作和恢复待机；首次安装后，调整姿势数据无需更新应用。操作与资源重建见 [动作调试说明](../docs/VISIONOS_MOTION_DEBUG.md)。
 
 ## 本机资源与构建
 

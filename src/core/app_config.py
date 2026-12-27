@@ -32,6 +32,7 @@ DEFAULT_CONFIG = {
                "animation": {"side_lying": "src/assets/motions/side_lying.fbx",
                              "transitions": {"first": "src/assets/motions/first.json", "second": "src/assets/motions/second.json"}}},
     "websocket": {"enabled": True, "host": "127.0.0.1", "port": 18765},
+    "motion_bridge": {"port": 18767, "library": ".runtime/motion-library"},
     "http": {"enabled": True, "host": "127.0.0.1", "port": 18766},
     "speech_bridge": deepcopy(DEFAULT_REMOTE),
     "logging": {"level": "INFO", "file": ".runtime/hsin.log"},
@@ -137,6 +138,11 @@ def validate_config(config):
     for key in ("always_on_top", "click_through"):
         if type(window[key]) is not bool:
             raise ValueError(f"窗口 {key} 必须是布尔值")
+    bridge = config["motion_bridge"]
+    if type(bridge["port"]) is not int or not 1 <= bridge["port"] <= 65535:
+        raise ValueError("motion_bridge.port 必须是有效端口")
+    if not isinstance(bridge["library"], str) or not bridge["library"]:
+        raise ValueError("motion_bridge.library 必须是路径字符串")
     from src.core.remote_voice import validate_remote
     validate_remote(config.get("speech_bridge", {}))
     ports = []

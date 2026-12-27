@@ -76,3 +76,12 @@ class RemoteHermesTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(asyncio.CancelledError): await task
         self.assertTrue(await asyncio.to_thread(FakeAgent.cancelled.wait, 3))
         self.assertEqual(len(FakeAgent.instances), 1)
+
+    async def test_bounded_headset_metadata_preserves_full_user_text(self) -> None:
+        async def delta(chunk: str) -> None: pass
+        prompt = '文' * 4000 + '\n空间指令' * 300
+        self.assertEqual(await self.client.chat(prompt, 'zh', delta), '心：' + prompt)
+        self.assertEqual(FakeAgent.instances[0].history, [prompt])
+        with self.assertRaises(RuntimeError):
+            await self.client.chat('x' * 8193, 'zh', delta)
+        self.assertEqual(FakeAgent.instances[0].history, [prompt])

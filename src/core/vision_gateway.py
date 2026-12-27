@@ -20,8 +20,10 @@ from src.core.remote_hermes import RemoteHermesBridge
 from src.core.remote_voice import RemoteSynthesizer
 from src.core.speech_recognizer import SpeechRecognizer
 from src.core.speech_stream import SentenceStream
+from src.core.spatial_intent import SpatialCommandLedger, SpatialReplyFilter, instruction, parse_reply, validate_context
 
 IDENTITY = re.compile(r"[a-f0-9]{32}")
+SPATIAL_HEARTBEAT_SECONDS = 3.0
 
 
 def audio_pcm(encoded: object) -> bytes:
@@ -55,6 +57,16 @@ class HeadsetSession:
         self.voice: Any = None
         self.audio_slots = asyncio.BoundedSemaphore(2)
         self.pending_audio: set[int] = set()
+        self.spatial_commands = SpatialCommandLedger()
+        self.spatial_pulse: asyncio.Task[None] | None = None
+
+    async def spatial_heartbeat(self) -> None:
+        try:
+            while not self.socket.closed:
+                await asyncio.sleep(SPATIAL_HEARTBEAT_SECONDS)
+                await self.socket.send_json({"type": "spatial_heartbeat", "spatial_protocol": 1})
+        except (ConnectionError, RuntimeError):
+            return
 
     async def emit(self, kind: str, identity: str, **fields: Any) -> None:
         if identity == self.turn_id and not self.socket.closed:
@@ -80,6 +92,9 @@ class HeadsetSession:
         try:
             if language not in ("zh", "ja") or role not in self.profiles:
                 raise ValueError("角色或回复语言无效")
+            context = validate_context(command['spatial_control'], role) if 'spatial_control' in command else None
+            if context is not None and (self.spatial_pulse is None or self.spatial_pulse.done()):
+                self.spatial_pulse = asyncio.create_task(self.spatial_heartbeat())
             profile = self.profiles[role]
             if not profile["chat"].get("enabled", True):
                 raise ValueError("该角色尚未开启聊天")
@@ -129,6 +144,7 @@ class HeadsetSession:
             self.pending_audio.clear()
             sentences: asyncio.Queue[str | None] = asyncio.Queue(maxsize=2)
             stream = SentenceStream()
+            spatial_filter = SpatialReplyFilter() if context is not None else None
 
             async def synthesize_sentences() -> None:
                 index = 0
@@ -157,13 +173,26 @@ class HeadsetSession:
             consumer = asyncio.create_task(synthesize_sentences())
 
             async def delta(chunk: str) -> None:
-                await self.emit("reply_delta", identity, text=chunk)
-                for sentence in stream.feed(chunk):
+                visible = spatial_filter.feed(chunk) if spatial_filter is not None else chunk
+                if not visible:
+                    return
+                await self.emit("reply_delta", identity, text=visible)
+                for sentence in stream.feed(visible):
                     await sentences.put(sentence)
 
             async with asyncio.timeout(240):
-                reply = await self.backends[backend_key].chat(text.strip(), language, delta,
+                prompt = text.strip()
+                if context is not None:
+                    prompt += instruction(context, self.spatial_commands.summaries(role, context['form_id']))
+                reply = await self.backends[backend_key].chat(prompt, language, delta,
                     reply_length=profile["chat"].get("reply_length", "normal"))
+                if context is not None:
+                    reply, proposal, spatial_error = parse_reply(reply, context)
+                    if spatial_error is not None:
+                        await self.emit("spatial_intent_error", identity, error=spatial_error)
+                    elif proposal is not None:
+                        intent = self.spatial_commands.issue(context, identity, proposal)
+                        await self.emit("spatial_intent", identity, intent=intent)
                 remaining = stream.finish(reply)
                 if stream.revised:
                     # Previously played text cannot be undone. Stop remaining old audio and show final text.
@@ -193,6 +222,9 @@ class HeadsetSession:
                     self.voice = None
 
     async def close(self) -> None:
+        if self.spatial_pulse is not None:
+            self.spatial_pulse.cancel()
+            await asyncio.gather(self.spatial_pulse, return_exceptions=True)
         await self.interrupt()
         self.recognizer.close()
         for backend in self.backends.values():
@@ -218,7 +250,7 @@ def create_app(configuration: dict[str, Any], profiles: dict[str, dict[str, Any]
 
     async def health(request: web.Request) -> web.Response:
         return web.json_response({"service": "hsin-vision-gateway", "protocol": 1,
-                                  "characters": list(profiles), "stt_providers": ["remote", "zhipu"]})
+                                  "characters": list(profiles), "stt_providers": ["remote", "zhipu"], "spatial_protocol": 1})
 
     async def websocket(request: web.Request) -> web.WebSocketResponse:
         if len(sessions) >= 4:
@@ -229,7 +261,7 @@ def create_app(configuration: dict[str, Any], profiles: dict[str, dict[str, Any]
         sessions.add(session)
         try:
             await socket.send_json({"type": "welcome", "service": "hsin-vision-gateway", "protocol": 1,
-                                    "characters": [{"id": role, "name": profile["name"]} for role, profile in profiles.items()]})
+                                    "characters": [{"id": role, "name": profile["name"]} for role, profile in profiles.items()], "spatial_protocol": 1})
             async for message in socket:
                 if message.type not in (web.WSMsgType.TEXT, web.WSMsgType.BINARY):
                     continue
@@ -237,6 +269,9 @@ def create_app(configuration: dict[str, Any], profiles: dict[str, dict[str, Any]
                     command = json.loads(message.data)
                     if not isinstance(command, dict):
                         raise ValueError("请求需要 JSON 对象")
+                    if command.get("type") == "spatial_result":
+                        await socket.send_json(session.spatial_commands.receive(command.get('result')))
+                        continue
                     if command.get("type") in ("playback_started", "audio_discarded"):
                         index = command.get("index")
                         if command.get("turn_id") == session.turn_id and type(index) is int and index in session.pending_audio:
