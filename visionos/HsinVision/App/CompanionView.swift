@@ -467,6 +467,23 @@ struct CompanionView: View {
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 SecureField("Mac 访问令牌", text: $companion.gatewayToken)
                 Button("保存 Mac 连接") { companion.saveGatewayConnection() }
+                Divider()
+                Toggle("使用统一新网关（Pinned-HTTPS）", isOn: $companion.useUnifiedGateway)
+                TextField("统一网关地址 (Host/IP)", text: $companion.unifiedGatewayHost)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("端口 (默认 8765)", text: $companion.unifiedGatewayPort)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("证书 SHA-256 指纹 (64 位 hex)", text: $companion.unifiedGatewayCertPin)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("8 位配对码", text: $companion.unifiedGatewayPairCode)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                HStack {
+                    Button("配对统一网关") { companion.pairUnifiedGateway() }
+                    Button("检查能力") { companion.checkUnifiedGatewayCapabilities() }
+                }
+                if !companion.unifiedGatewayStatus.isEmpty {
+                    Text(companion.unifiedGatewayStatus).font(.caption2).foregroundStyle(.secondary)
+                }
                 Button(companion.checkingConnections ? "正在检查连接…" : "检查连接") { companion.checkConnections() }
                     .disabled(companion.checkingConnections)
                 if !companion.connectionDiagnostics.isEmpty { Text(companion.connectionDiagnostics).font(.caption2) }

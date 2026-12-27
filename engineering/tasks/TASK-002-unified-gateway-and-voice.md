@@ -77,10 +77,11 @@
 | 覆盖升级与回退演练 | 覆盖安装新版 AVP Build；模拟 Mac 端回退旧版 `mac-gateway` | AVP 原有 16 项设置保留；Mac 侧 `launchctl` 切回旧软链后音箱与 iPhone 立即恢复 | 待 Mac mini 部署阶段执行 |
 
 ## 交付与交接
-- **当前状态**：**阶段 1–3 核心代码与离线契约测试已落地并通过（未动线上运行中的 LaunchAgent，未改 `CompanionStore.swift` 既有 Build 47 逻辑）**。
+- **当前状态**：**阶段 1–3 已全部落地并通过编译与离线契约测试（Build 47 旧 WebSocket 模式默认保留，新网关通过「使用统一新网关（Pinned-HTTPS）」开关切换；未修改线上运行中的 LaunchAgent）**。
   - 爱弥斯已按用户确认**继续沿用本机 Hermes (`aemeath-voice`)**；心默认走 PC 桥接 Hermes 与 `hsin` 中日音色。
-  - 新增 `aemeath-ios-remote/mac-gateway/{spatial_intent_sidecar.py,pc_bridge_adapter.py,tests/test_unified_gateway.py}`，扩展 `ios_gateway.py` 与 `ios_gateway_extensions.py`（`test_unified_gateway.py` 10/10 OK）。
-  - 新增 `Code-Hsin/visionos/HsinVision/App/UnifiedGatewayClient.swift` 与 `tests/visionos/UnifiedGatewayChecks.swift`，已纳入 `engineering/run_swift_checks.py`。
-- **尚未完成（阶段 4）**：
-  - 将 `UnifiedGatewayClient.swift` 接入 Xcode 工程并替换 `CompanionStore.swift` 中的旧 WebSocket 通信（建议在 Build 47 真机验收完成后进行，以免混排问题）。
-  - 在 Mac mini 私有目录准备 `pc-bridge.json`（权限 `0600`），同步 `mac-gateway` 并做真机 iPhone 无回归 + AVP 配对/语音/空间指令联调。
+  - `aemeath-ios-remote/mac-gateway`（提交 `8f00cba`）：新增 `spatial_intent_sidecar.py`、`pc_bridge_adapter.py`、`tests/test_unified_gateway.py`，扩展 `ios_gateway.py` 与 `ios_gateway_extensions.py`（`test_unified_gateway.py` 10/10 OK）。
+  - `Code-Hsin`：已将 `UnifiedGatewayClient.swift` 加入 `HsinVision.xcodeproj`，并在 `CompanionStore.swift` / `CompanionView.swift` 接入配对（8 位配对码 + 证书 SHA-256 指纹 + Keychain 存储）、能力诊断、STT/SSE 分句对话、取消打断与空间回执上报；`python3 engineering/check.py`（94 Python + 8/8 Swift）通过，`xcodebuild`（`xrsimulator`, `arm64`, `CODE_SIGNING_ALLOWED=NO`）**`BUILD SUCCEEDED`**。
+- **尚未完成（阶段 4：真机联调与旧网关退役）**：
+  - 在 Mac mini 私有目录准备 `pc-bridge.json`（权限 `0600`），同步新版 `mac-gateway`（保留 `releases/` 回退软链）。
+  - 打包 Build 48（或本地开发签名安装），先验证 **旧 iPhone 遥控器 0 回归**，再验证 **AVP 真机配对统一新网关 + 心/爱弥斯文字/语音/取消/空间指令全链路**。
+  - 确认稳定后，另开收尾提交正式退役 `Code-Hsin/tools/hsin_vision_gateway.py`。

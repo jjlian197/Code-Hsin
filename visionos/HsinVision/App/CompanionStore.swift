@@ -77,6 +77,25 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         spatialAIResults.append(contentsOf: events)
         if spatialAIResults.count > 128 { spatialAIResults.removeFirst(spatialAIResults.count - 128) }
         spatialAIStatus = events.last?.reason ?? spatialAIStatus
+        if useUnifiedGateway {
+            let previous = spatialReceiptTask
+            spatialReceiptTask = Task { [weak self] in
+                await previous?.value
+                guard let self,
+                      let (session, builder) = try? self.makeUnifiedSession() else { return }
+                defer { session.invalidateAndCancel() }
+                do {
+                    for event in events {
+                        guard let obj = try JSONSerialization.jsonObject(with: JSONEncoder().encode(event)) as? [String: Any],
+                              let req = builder.spatialReceiptRequest(obj) else { continue }
+                        _ = try await session.data(for: req)
+                    }
+                } catch {
+                    self.spatialAIStatus = "空间回执上报失败，请检查统一网关"
+                }
+            }
+            return
+        }
         guard let socket = gatewaySocket else { return }
         let previous = spatialReceiptTask
         spatialReceiptTask = Task { [weak self] in
@@ -195,6 +214,15 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var gatewayURL = UserDefaults.standard.string(forKey: "gatewayURL") ?? "" {
         didSet { if gatewayURL != oldValue { stopSpeech(disconnect: true); gatewayToken = credential(for: gatewayURL) ?? "" } }
     }
+    @Published var useUnifiedGateway = UserDefaults.standard.bool(forKey: "useUnifiedGateway") {
+        didSet { UserDefaults.standard.set(useUnifiedGateway, forKey: "useUnifiedGateway") }
+    }
+    @Published var unifiedGatewayHost = UserDefaults.standard.string(forKey: "unifiedGatewayHost") ?? ""
+    @Published var unifiedGatewayPort = UserDefaults.standard.string(forKey: "unifiedGatewayPort") ?? "8765"
+    @Published var unifiedGatewayCertPin = UserDefaults.standard.string(forKey: "unifiedGatewayCertPin") ?? ""
+    @Published var unifiedGatewayPairCode = ""
+    @Published var unifiedGatewayStatus = ""
+    private var unifiedSessionIdByCharacter: [String: String] = [:]
     @Published var gatewayToken = ""
     @Published var inputText = ""
     @Published var selectedCharacter = UserDefaults.standard.string(forKey: "selectedCharacter") ?? "aemeath" {
@@ -2343,6 +2371,220 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         } catch { status = error.localizedDescription }
     }
 
+    private var unifiedKeychainAccount: String {
+        "unified://\(unifiedGatewayHost.trimmingCharacters(in: .whitespaces)):\(unifiedGatewayPort.trimmingCharacters(in: .whitespaces))"
+    }
+
+    private func makeUnifiedSession() throws -> (URLSession, UnifiedGatewayRequestBuilder) {
+        guard let port = Int(unifiedGatewayPort.trimmingCharacters(in: .whitespaces)),
+              let url = UnifiedGatewayPairing(
+                  host: unifiedGatewayHost,
+                  port: port,
+                  certSHA256: unifiedGatewayCertPin,
+                  deviceId: "",
+                  deviceName: "Hsin Spatial"
+              ).baseURL else {
+            throw UnifiedGatewayError.invalidEndpoint
+        }
+        guard UnifiedGatewayPairing.isValidFingerprint(unifiedGatewayCertPin) else {
+            throw UnifiedGatewayError.invalidFingerprint
+        }
+        let delegate = GatewayPinningDelegate(expectedSHA256: unifiedGatewayCertPin)
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        let token = credential(for: unifiedKeychainAccount)
+        return (session, UnifiedGatewayRequestBuilder(baseURL: url, bearerToken: token))
+    }
+
+    func pairUnifiedGateway() {
+        let code = unifiedGatewayPairCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !code.isEmpty else { unifiedGatewayStatus = "请输入 Mac 生成的 8 位配对码"; return }
+        unifiedGatewayStatus = "正在配对…"
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let (session, builder) = try self.makeUnifiedSession()
+                defer { session.invalidateAndCancel() }
+                guard let req = builder.pairRequest(code: code, deviceName: "Hsin Spatial (AVP)") else {
+                    throw UnifiedGatewayError.invalidEndpoint
+                }
+                let (data, resp) = try await session.data(for: req)
+                guard let http = resp as? HTTPURLResponse else { throw UnifiedGatewayError.invalidResponse }
+                guard http.statusCode == 200,
+                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let token = obj["token"] as? String, !token.isEmpty else {
+                    throw UnifiedGatewayError.httpStatus(http.statusCode, "pair_failed", "配对失败（HTTP \(http.statusCode)）")
+                }
+                try self.storeCredential(token, for: self.unifiedKeychainAccount)
+                UserDefaults.standard.set(self.unifiedGatewayHost, forKey: "unifiedGatewayHost")
+                UserDefaults.standard.set(self.unifiedGatewayPort, forKey: "unifiedGatewayPort")
+                UserDefaults.standard.set(self.unifiedGatewayCertPin.lowercased(), forKey: "unifiedGatewayCertPin")
+                self.unifiedGatewayPairCode = ""
+                self.useUnifiedGateway = true
+                self.unifiedGatewayStatus = "配对成功，令牌已存入 Keychain"
+            } catch {
+                self.unifiedGatewayStatus = "配对失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    func checkUnifiedGatewayCapabilities() {
+        unifiedGatewayStatus = "正在检查统一网关…"
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let (session, builder) = try self.makeUnifiedSession()
+                defer { session.invalidateAndCancel() }
+                guard let req = builder.capabilitiesRequest() else { throw UnifiedGatewayError.invalidEndpoint }
+                let (data, resp) = try await session.data(for: req)
+                guard let http = resp as? HTTPURLResponse else { throw UnifiedGatewayError.invalidResponse }
+                if http.statusCode == 401 {
+                    self.unifiedGatewayStatus = "未授权或设备已撤销，请重新配对"
+                    return
+                }
+                guard http.statusCode == 200,
+                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let chars = obj["characters"] as? [[String: Any]] else {
+                    self.unifiedGatewayStatus = "检查失败（HTTP \(http.statusCode)）"
+                    return
+                }
+                let summary = chars.compactMap { entry -> String? in
+                    guard let id = entry["id"] as? String else { return nil }
+                    let ready = (entry["chat_ready"] as? Bool ?? false) ? "就绪" : "未就绪"
+                    return "\(id):\(ready)"
+                }.joined(separator: " / ")
+                self.unifiedGatewayStatus = "已连接 · \(summary)"
+            } catch {
+                self.unifiedGatewayStatus = "连接失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func beginUnifiedConversation(_ fields: [String: Any]) {
+        guard !busy else { return }
+        busy = true
+        turnFinished = false
+        caption = ""
+        fullReply = ""
+        transcript = fields["text"] as? String ?? ""
+        let turn = generation
+        let character = selectedCharacter
+        let lang = language
+        let identity = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        gatewayTurn = identity
+        status = fields["type"] as? String == "user_audio" ? "正在识别" : "正在回复"
+        speechTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let (session, builder) = try self.makeUnifiedSession()
+                defer { session.invalidateAndCancel() }
+                guard builder.bearerToken?.isEmpty == false else {
+                    throw UnifiedGatewayError.unauthorized("请先配对统一新网关")
+                }
+                var promptText = self.transcript
+                if fields["type"] as? String == "user_audio",
+                   let encoded = fields["audio_base64"] as? String,
+                   let wavData = Data(base64Encoded: encoded) {
+                    let sttProviderId = self.sttProvider == "remote" ? "pc_bridge" : self.sttProvider
+                    guard let sttReq = builder.transcribeRequest(wavData: wavData, provider: sttProviderId, language: lang, characterId: character) else {
+                        throw UnifiedGatewayError.invalidEndpoint
+                    }
+                    let (sttData, sttResp) = try await session.data(for: sttReq)
+                    guard let sttHttp = sttResp as? HTTPURLResponse, sttHttp.statusCode == 200,
+                          let sttObj = try? JSONSerialization.jsonObject(with: sttData) as? [String: Any],
+                          let recognized = sttObj["text"] as? String, !recognized.isEmpty else {
+                        throw BridgeError.message("统一网关语音识别失败")
+                    }
+                    promptText = recognized
+                    self.transcript = recognized
+                    self.status = "正在回复"
+                }
+                guard turn == self.generation else { return }
+                self.updateHistory { try $0.user(promptText, turn: identity) }
+                let spatialPayload: [String: Any]?
+                if self.allowAISpatialControl,
+                   let ctx = self.spatialAIGate.context(targets: Set(self.spatialTargets.keys), actions: self.spatialAIActions),
+                   let obj = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(ctx)) as? [String: Any] {
+                    spatialPayload = obj
+                } else {
+                    spatialPayload = nil
+                }
+                guard let req = builder.chatStreamRequest(
+                    text: promptText,
+                    characterId: character,
+                    language: lang,
+                    turnId: identity,
+                    sessionId: self.unifiedSessionIdByCharacter[character],
+                    wantAudio: true,
+                    spatialControl: spatialPayload
+                ) else { throw UnifiedGatewayError.invalidEndpoint }
+                let (bytes, resp) = try await session.bytes(for: req)
+                guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
+                    let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                    throw UnifiedGatewayError.httpStatus(code, "stream_failed", "统一网关请求失败（HTTP \(code)）")
+                }
+                self.gatewaySpatialProtocol = 1
+                var parser = UnifiedGatewaySSEParser()
+                var utf8Buffer = Data()
+                for try await byte in bytes {
+                    guard turn == self.generation, !Task.isCancelled else { return }
+                    utf8Buffer.append(byte)
+                    if byte == 0x0A {
+                        let line = String(decoding: utf8Buffer, as: UTF8.self)
+                        utf8Buffer.removeAll(keepingCapacity: true)
+                        for ev in parser.feed(line) {
+                            await self.applyUnifiedEvent(ev, turn: turn)
+                        }
+                    }
+                }
+            } catch {
+                guard turn == self.generation else { return }
+                self.stopSpeech()
+                self.status = "统一网关失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func applyUnifiedEvent(_ ev: UnifiedGatewaySSEEvent, turn: Int) async {
+        guard turn == generation else { return }
+        switch ev {
+        case .delta(_, _, let text):
+            fullReply += text
+            if let turnId = gatewayTurn { updateHistory { try $0.reply(fullReply, turn: turnId, complete: false) } }
+        case .segment(_, let index, let text, let audioB64, _, let audioError):
+            if let audioB64, let audio = Data(base64Encoded: audioB64), !audio.isEmpty {
+                let lang = self.language
+                let timeline = await Task.detached(priority: .userInitiated) {
+                    SpeechMouthTimeline(audio: audio, text: text, language: lang)
+                }.value
+                guard turn == generation else { return }
+                pendingAudio.append(AudioClip(audio: audio, text: text, index: index, mouth: timeline))
+                playNextSentence()
+            } else {
+                caption = text
+                if let audioError { status = audioError }
+            }
+        case .spatialIntent(_, let rawJSON):
+            if let data = rawJSON.data(using: .utf8),
+               let intent = try? JSONDecoder().decode(SpatialIntent.self, from: data) {
+                receiveSpatialAI(intent)
+            }
+        case .spatialIntentError(_, let err):
+            spatialAIStatus = err
+        case .done(_, let cid, let sessionId, let reply):
+            if let cid { unifiedSessionIdByCharacter[cid] = sessionId }
+            turnFinished = true
+            fullReply = reply
+            if let turnId = gatewayTurn { updateHistory { try $0.reply(fullReply, turn: turnId, complete: true) } }
+            if player == nil && pendingAudio.isEmpty { busy = false; status = "回复完成"; resumeVoiceWhenReady() }
+        case .error(_, let code, let message):
+            if code != "cancelled" {
+                revokeSpatialAI(reason: "对话后端出错，AI 动作已取消", halt: true)
+                stopSpeech()
+                status = message
+            }
+        }
+    }
+
     private struct GatewayEvent: Decodable {
         let type: String
         let service: String?
@@ -2427,6 +2669,10 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     private func beginConversation(_ fields: [String: Any]) {
+        if useUnifiedGateway {
+            beginUnifiedConversation(fields)
+            return
+        }
         guard !busy else { return }
         busy = true
         turnFinished = false
@@ -2694,7 +2940,16 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         recorder.cancel()
         recognitionStarted = nil
         isListening = false
+        let previousTurnId = gatewayTurn
         gatewayTurn = nil
+        if useUnifiedGateway, let tid = previousTurnId,
+           let (session, builder) = try? makeUnifiedSession(),
+           let cancelReq = builder.cancelRequest(turnId: tid, characterId: selectedCharacter) {
+            Task {
+                defer { session.invalidateAndCancel() }
+                _ = try? await session.data(for: cancelReq)
+            }
+        }
         if disconnect {
             revokeSpatialAI(reason: "网关断开，AI 动作已取消", halt: true)
             gatewaySpatialProtocol = nil; lastSpatialHeartbeat = 0
