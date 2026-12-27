@@ -1,0 +1,10 @@
+[
+  [
+    "python3",
+    "engineering/run_python_checks.py"
+  ],
+  [
+    "python3",
+    "engineering/run_swift_checks.py"
+  ]
+]

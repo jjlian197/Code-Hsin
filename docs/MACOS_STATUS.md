@@ -19,4 +19,4 @@
 
 ## 接手入口
 
-[使用与构建](MACOS.md)、[麦克风排查](MACOS_MICROPHONE.md)、[PC 语音](MACOS_PC_VOICE.md)、[爱弥斯测试](MACOS_AEMEATH_TEST.md)、[爱弥斯音色](MACOS_AEMEATH_TTS.md)。私有模型、语音权重、配置、录音与构建产物保留本机。
+[使用与构建](MACOS.md)、[麦克风排查](archive/MACOS_MICROPHONE.md)、[PC 语音](archive/MACOS_PC_VOICE.md)、[爱弥斯测试](archive/MACOS_AEMEATH_TEST.md)、[爱弥斯音色](archive/MACOS_AEMEATH_TTS.md)。私有模型、语音权重、配置、录音与构建产物保留本机。
