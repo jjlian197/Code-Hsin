@@ -38,9 +38,9 @@
 | --- | --- | --- | --- |
 | 离线开发环境 | 运行 `AemeathCompanion3D` 与 `AemeathRemoteCore` 的 `swift test` | 全部单测通过，覆盖 PCM 五元音口型、平滑器、触摸冷却、舞台状态转换 | ✅ 已通过：`AemeathCompanion3D` 5/5 通过（0.044s）；`AemeathRemoteCore` 41/41 通过（0.042s） |
 | iOS 模拟器（无/有私有资源） | 编译并检查缺省降级与资源加载路径 | `xcodebuild` 编译 0 错误；无模型时优雅降级不崩溃，有模型时正常加载 `Aemeath.usdz` 与 `Motions/` | ✅ 已通过：`xcodebuild -scheme AemeathRemote -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO` `BUILD SUCCEEDED`（新增 3D 代码 0 告警）；Bundle 已包含 `Resources/Aemeath.usdz`（80M）与 `Resources/Motions/`（36M），且 `git status -uall` 确认私有资产已被 `.gitignore` 完全隔离 |
-| iPhone 真机已配对 Mac 网关 | 打开默认首页「爱弥斯」发文字与语音、点播报、触摸角色、拖拽旋转、收起/展开舞台 | 3D 爱弥斯随真实音频实时张嘴对口型、思考/说话动作切换自然、触摸触发动作与短句、键盘弹出不遮挡输入框 | 待真机验收 |
+| iPhone 真机已配对 Mac 网关 | 打开默认首页「爱弥斯」发文字与语音、点播报、触摸角色、拖拽旋转、收起/展开舞台 | 3D 爱弥斯随真实音频实时张嘴对口型、思考/说话动作切换自然、触摸触发动作与短句、键盘弹出不遮挡输入框 | ✅ 已通过（TestFlight `1.0 (Build 12)` 真机验收满意：已修复动作切换直接 handoff、全身 70% 窗口取景、近景留头顶余量、双指缩放与拖动、移除下眼睑 `smile` 变形并修复 `m21/m23/m24` 胸甲下缘误镂空） |
 | iPhone 其余 4 个 Tab | 搜索、正在播放、歌词、场景、设备页 | 与改动前完全一致，0 回归 | 待真机验收 |
 
 ## 交付与交接
-- **当前状态**：Phase 1（iPhone 3D 伴侣舞台）代码实现、双包单测与 iOS 模拟器构建已全部完成并提交，待 iPhone 真机验收后推进 Phase 2（visionOS Target）与 Phase 3（从 `Code-Hsin` 剥离爱弥斯）。
+- **当前状态**：Phase 1（iPhone 3D 伴侣舞台）已通过 TestFlight `1.0 (Build 12)` 真机验收并推送远端（`aemeath-ios-remote` `main @ a85e46d`）。下一步可推进 Phase 2（visionOS Target 并入）与 Phase 3（从 `Code-Hsin` 剥离爱弥斯）。
 - **回退方式**：`aemeath-ios-remote` 改动均在独立 Package 与新增 View 中，可随时按 commit 回退；`Code-Hsin` 在 Phase 3 前零破坏性改动。
