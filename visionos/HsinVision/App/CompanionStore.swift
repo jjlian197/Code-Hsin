@@ -2395,6 +2395,34 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         return (session, UnifiedGatewayRequestBuilder(baseURL: url, bearerToken: token))
     }
 
+    func applyPairingURI(_ raw: String, autoPair: Bool = true) {
+        guard let parsed = UnifiedGatewayPairingURI.parse(raw) else {
+            unifiedGatewayStatus = "配对链接无效（需要 aemeath://pair?host=...&port=...&pin=...&code=...）"
+            return
+        }
+        unifiedGatewayHost = parsed.host
+        unifiedGatewayPort = String(parsed.port)
+        unifiedGatewayCertPin = parsed.certSHA256
+        unifiedGatewayPairCode = parsed.code
+        unifiedGatewayStatus = "已解析配对信息：\(parsed.host):\(parsed.port)"
+        if autoPair {
+            pairUnifiedGateway()
+        }
+    }
+
+    func pasteAndPairUnifiedGateway() {
+        #if os(visionOS) || os(iOS)
+        guard let text = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty else {
+            unifiedGatewayStatus = "剪贴板为空，请先在 Mac 复制 aemeath://pair?... 链接"
+            return
+        }
+        applyPairingURI(text, autoPair: true)
+        #else
+        unifiedGatewayStatus = "当前平台不支持剪贴板配对"
+        #endif
+    }
+
     func pairUnifiedGateway() {
         let code = unifiedGatewayPairCode.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !code.isEmpty else { unifiedGatewayStatus = "请输入 Mac 生成的 8 位配对码"; return }

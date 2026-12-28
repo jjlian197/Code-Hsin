@@ -42,6 +42,46 @@ public struct UnifiedGatewayPairing: Codable, Equatable, Sendable {
     }
 }
 
+/// Parsed representation of `aemeath://pair?host=...&port=8765&pin=...&code=...`
+/// matching `aemeath-ios-remote/scripts/pair-qr.swift` for zero-typing pairing on AVP.
+public struct UnifiedGatewayPairingURI: Equatable, Sendable {
+    public let host: String
+    public let port: Int
+    public let certSHA256: String
+    public let code: String
+
+    public static func parse(_ raw: String) -> UnifiedGatewayPairingURI? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let components = URLComponents(string: trimmed),
+              components.scheme?.lowercased() == "aemeath",
+              components.host?.lowercased() == "pair",
+              let items = components.queryItems else {
+            return nil
+        }
+        var map: [String: String] = [:]
+        for item in items {
+            if let value = item.value {
+                map[item.name.lowercased()] = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+        guard let host = map["host"], !host.isEmpty,
+              let portStr = map["port"], let port = Int(portStr), (1...65535).contains(port),
+              let pin = map["pin"], UnifiedGatewayPairing.isValidFingerprint(pin),
+              let code = map["code"]?.uppercased(), code.count >= 6, code.count <= 16,
+              code.unicodeScalars.allSatisfy({
+                  (65...90).contains($0.value) || (48...57).contains($0.value)
+              }) else {
+            return nil
+        }
+        return UnifiedGatewayPairingURI(
+            host: host,
+            port: port,
+            certSHA256: pin.lowercased(),
+            code: code
+        )
+    }
+}
+
 public enum UnifiedGatewaySSEEvent: Equatable, Sendable {
     case delta(turnId: String, characterId: String, text: String)
     case segment(turnId: String?, index: Int, text: String, audioBase64: String?, durationMs: Int?, audioError: String?)

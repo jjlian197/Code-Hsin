@@ -10,11 +10,13 @@ struct HsinVisionApp: App {
         // visionOS initially requests an application window role, even for a volume companion.
         WindowGroup(id: "launcher") {
             LauncherView().environmentObject(companion)
+                .onOpenURL { url in companion.applyPairingURI(url.absoluteString, autoPair: true) }
         }
         .defaultSize(width: 360, height: 240)
 
         WindowGroup(id: "companion") {
             CompanionView().environmentObject(companion)
+                .onOpenURL { url in companion.applyPairingURI(url.absoluteString, autoPair: true) }
         }
         .windowStyle(.volumetric)
         .defaultSize(width: 0.95, height: 1.15, depth: 0.8, in: .meters)

@@ -478,7 +478,8 @@ struct CompanionView: View {
                 TextField("8 位配对码", text: $companion.unifiedGatewayPairCode)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                 HStack {
-                    Button("配对统一网关") { companion.pairUnifiedGateway() }
+                    Button("粘贴链接并配对") { companion.pasteAndPairUnifiedGateway() }
+                    Button("手动配对") { companion.pairUnifiedGateway() }
                     Button("检查能力") { companion.checkUnifiedGatewayCapabilities() }
                 }
                 if !companion.unifiedGatewayStatus.isEmpty {

@@ -71,6 +71,17 @@ struct UnifiedGatewayChecks {
         expect(collected[2] == .segment(turnId: "t1", index: 0, text: "好的。", audioBase64: "AAAA", durationMs: 300, audioError: nil), "segment mismatch")
         expect(collected[3] == .done(turnId: "t1", characterId: "hsin", sessionId: "s1", reply: "好的。"), "done mismatch")
 
-        print("PASS: unified gateway pairing, request builders, and chunk-split SSE parser")
+        // 4. One-tap `aemeath://pair` URI parser
+        let uriString = "aemeath://pair?host=192.168.50.189&port=8765&pin=\(goodPin.uppercased())&code=abcd2345"
+        let parsedURI = UnifiedGatewayPairingURI.parse(uriString)
+        expect(parsedURI?.host == "192.168.50.189", "uri host mismatch")
+        expect(parsedURI?.port == 8765, "uri port mismatch")
+        expect(parsedURI?.certSHA256 == goodPin, "uri pin should normalize lowercase")
+        expect(parsedURI?.code == "ABCD2345", "uri code should normalize uppercase")
+        expect(UnifiedGatewayPairingURI.parse("https://pair?host=1.2.3.4&port=8765&pin=\(goodPin)&code=ABCD2345") == nil, "wrong scheme accepted")
+        expect(UnifiedGatewayPairingURI.parse("aemeath://pair?host=1.2.3.4&port=99999&pin=\(goodPin)&code=ABCD2345") == nil, "invalid port accepted")
+        expect(UnifiedGatewayPairingURI.parse("aemeath://pair?host=1.2.3.4&port=8765&pin=bad&code=ABCD2345") == nil, "invalid pin accepted")
+
+        print("PASS: unified gateway pairing, URI parser, request builders, and chunk-split SSE parser")
     }
 }
