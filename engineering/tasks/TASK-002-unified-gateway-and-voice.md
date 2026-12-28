@@ -77,17 +77,16 @@
 | 覆盖升级与回退演练 | 覆盖安装新版 AVP Build；模拟 Mac 端回退旧版 `mac-gateway` | AVP 原有 16 项设置保留；Mac 侧 `launchctl` 切回旧软链后音箱与 iPhone 立即恢复 | 待 Mac mini 部署阶段执行 |
 
 ## 交付与交接
-- **当前状态**：**Mac mini 统一新网关已部署上线并验证健康，visionOS 工程已默认切换至新网关并升至 `1.0.0 / Build 48`（待打包安装 AVP 做最终真机配对与全链路验收）**。
-  - 爱弥斯已按用户确认**继续沿用本机 Hermes (`aemeath-voice`)**；心默认走 PC 桥接 Hermes 与 `hsin` 中日音色。
-  - **Mac mini 现网部署（2026-12-28）**：
-    - 旧文件备份后缀：`.pre-unified-20261228-093303`（位于 `~/.local/share/hermes-voice-node/current/music-bridge/`）。
-    - 已写入私有 `~/.local/share/hermes-voice-node/ios-gateway/pc-bridge.json`（权限 `0600`，仅含 `url` / `token` / `timeout`，未入库未打印）。
-    - 已同步 `ios_gateway.py`、`ios_gateway_extensions.py`、`pc_bridge_adapter.py`、`spatial_intent_sidecar.py` 并通过 `launchctl kickstart -k gui/$(id -u)/ai.hermes.ios-music-gateway` 重启（`state = running`, PID `65533`）。
-    - 探针验证：`GET /api/v1/health` → `200`；未鉴权访问 `/api/v1/chat/capabilities`、`/api/v1/chat/cancel`、`/api/v1/spatial/receipt` → 全部 `401`。
-    - 内部 `get_capabilities()` 显示：`aemeath`（local_hermes）、`hsin`（pc_bridge）的 `chat_ready` / `tts_ready` 与全部 4 种 STT（`auto` / `zhipu` / `local` / `pc_bridge`）均为 `true`。
-    - **一键回退命令**：将 `*.pre-unified-20261228-093303` 覆盖回原文件名并执行 `launchctl kickstart -k gui/$(id -u)/ai.hermes.ios-music-gateway`。
-  - **`Code-Hsin` Build 48**：`useUnifiedGateway` 默认改为 `true`（保留设置开关可切回），`CURRENT_PROJECT_VERSION` 升至 `48`。
-- **尚未完成（阶段 4 收尾）**：
-  - 将 Build 48 打包/上传 TestFlight（或本地开发签名安装 AVP），用 `ios_gateway.py pair-code` 生成 8 位配对码完成 AVP 真机配对与全链路验收。
-  - 同时确认 **旧 iPhone 遥控器 0 回归**。
-  - 全部确认稳定后，另开收尾提交正式退役 `Code-Hsin/tools/hsin_vision_gateway.py`。
+- **当前状态**：**已关单（DONE · 2026-12-28）**。AVP Build 49 已通过统一新网关实测跑通，旧网关已归档退役，重复配对记录已清理。
+  - **最终线上架构**：
+    - **统一新网关**：`aemeath-ios-remote/mac-gateway`（提交 `c5f2b5c`，`ai.hermes.ios-music-gateway`，Pinned-HTTPS + Bonjour + 8 位配对码 / `aemeath://pair` 链接粘贴 / `PhotosPicker` 照片扫码 + Keychain）。
+    - **爱弥斯 (`aemeath`)**：Mac 本机 Hermes `127.0.0.1:8642/p/aemeath-voice` + TTS `127.0.0.1:19880 → PC:9881`（常驻专属，互不抢权重）。
+    - **心 (`hsin`)**：Mac 本机 Hermes `127.0.0.1:8642/p/hsin-voice`（从 PC 无损迁入 `SOUL.md`/`USER.md`/`memories/`）+ TTS `192.168.50.230:9880`（局域网直连，zh/ja）。
+    - **旧桥接与旧网关退役**：`tools/archive/hsin_vision_gateway.py`、`tools/archive/verify_vision_gateway.py` 已归档；不再依赖 `bridge.oieasklja.icu` 与 PC `19881/19882`。
+  - **实测证据**：
+    - `mac-gateway` 契约测试 `test_unified_gateway.py`：10/10 OK（0.336s）。
+    - 端到端实测：爱弥斯 TTS 200（3.44s）、心中文 TTS 200（1.95s）、心日文 TTS 200（3.13s）、心 `stream_message` 全链路 200（6.53s，18 段 `delta` + 5.9s WAV）。
+    - AVP Build 49 无线安装实测通过，用户确认效果很好。
+    - 重复配对记录 `dev_213e30a2fcfa` 已撤销；保留有效 AVP (`dev_6e704275b190`) 与 iPhone (`dev_223a1bd2adf9`)。
+  - **回退方式**：Mac 现网 `music-bridge/` 保留 `.pre-unified-20261228-093303` 备份；源码可回退至标签 `visionos-v1.0.0-b47`。
+- **后续任务**：另开 `TASK-003` 将爱弥斯从 `Code-Hsin` 拆分并入 `aemeath-ios-remote` 前端。

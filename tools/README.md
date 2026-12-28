@@ -3,8 +3,8 @@
 > 日常开发提交前的统一自动门禁请直接运行 **`python3 engineering/check.py`**（由 `engineering/checks.json` 管理），无需手动逐条执行本目录的验证脚本。历史一次性调研与早期评测脚本已无损归档至 `tools/archive/`。
 
 ## 1. 服务、网关与发行入口
-- `hsin_vision_gateway.py` — Mac 端 visionOS 空间与语音网关启动入口
-- `hsin_pc_voice_server.py` / `deploy_pc_voice.py` — Windows PC 端 STT/TTS/Hermes 桥接服务与部署
+- **统一空间/语音网关**：已切换至 `aemeath-ios-remote/mac-gateway`（Pinned-HTTPS，`ai.hermes.ios-music-gateway`）；旧版 `hsin_vision_gateway.py` 与 `verify_vision_gateway.py` 已退役归档至 `tools/archive/`。
+- `hsin_pc_voice_server.py` / `deploy_pc_voice.py` — （历史保留）Windows PC 端 STT/TTS/Hermes 桥接服务与部署
 - `hsin_voice_server.py` / `hsin_gptsovits.py` / `gsv_conservative_entry.py` — 本机 GPT-SoVITS 语音推理服务
 - `build_windows_release.py` — Windows x64 安装包与便携版构建入口
 - `resolve_openclaw_secret.mjs` — 只读解析 OpenClaw 凭据引用（供 `src/core/openclaw_credentials.py` 调用）
