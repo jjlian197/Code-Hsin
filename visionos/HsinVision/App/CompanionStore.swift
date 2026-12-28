@@ -2064,7 +2064,7 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard TouchSpeech.eligible(enabled: touchSpeechEnabled, visible: sceneVisible, busy: busy,
                                   listening: isListening, voiceSession: voiceSessionActive, playing: player != nil,
                                   queued: !pendingAudio.isEmpty, now: uptime, last: lastTouchSpeech),
-              !bridgeToken.isEmpty, let text = TouchSpeech.phrase(role: selectedCharacter, language: language, part: part) else { return }
+              (useUnifiedGateway || !bridgeToken.isEmpty), let text = TouchSpeech.phrase(role: selectedCharacter, language: language, part: part) else { return }
         lastTouchSpeech = uptime
         speakPhrase(text, touch: true)
     }
@@ -2204,6 +2204,52 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func checkConnections() {
+        if useUnifiedGateway {
+            guard !checkingConnections else { return }
+            checkingConnections = true
+            connectionDiagnostics = "正在检查统一新网关…"
+            diagnosticTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                defer { checkingConnections = false; diagnosticTask = nil }
+                let started = uptime
+                do {
+                    let (session, builder) = try self.makeUnifiedSession()
+                    defer { session.invalidateAndCancel() }
+                    guard builder.bearerToken?.isEmpty == false else {
+                        throw UnifiedGatewayError.unauthorized("尚未配对统一新网关")
+                    }
+                    guard let req = builder.capabilitiesRequest() else {
+                        throw UnifiedGatewayError.invalidEndpoint
+                    }
+                    let (data, resp) = try await session.data(for: req)
+                    guard let http = resp as? HTTPURLResponse else { throw UnifiedGatewayError.invalidResponse }
+                    if http.statusCode == 401 {
+                        throw UnifiedGatewayError.unauthorized("未授权或设备已被撤销，请重新配对")
+                    }
+                    guard http.statusCode == 200,
+                          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let chars = obj["characters"] as? [[String: Any]] else {
+                        throw UnifiedGatewayError.httpStatus(http.statusCode, "check_failed", "检查失败（HTTP \(http.statusCode)）")
+                    }
+                    let lines = chars.compactMap { entry -> String? in
+                        guard let id = entry["id"] as? String else { return nil }
+                        let label = id == "aemeath" ? "爱弥斯" : (id == "hsin" ? "心" : id)
+                        let chat = (entry["chat_ready"] as? Bool ?? false) ? "对话就绪" : "对话未就绪"
+                        let tts = (entry["tts_ready"] as? Bool ?? false) ? "语音就绪" : "语音未就绪"
+                        return "\(label)：\(chat) · \(tts)"
+                    }
+                    let elapsed = String(format: "%.2f", uptime - started)
+                    let msg = "统一新网关：已连接（\(elapsed) 秒）\n" + lines.joined(separator: "\n")
+                    self.connectionDiagnostics = msg
+                    self.unifiedGatewayStatus = msg
+                } catch {
+                    let msg = "统一新网关：\(error.localizedDescription)"
+                    self.connectionDiagnostics = msg
+                    self.unifiedGatewayStatus = msg
+                }
+            }
+            return
+        }
         guard !checkingConnections else { return }
         checkingConnections = true
         connectionDiagnostics = "正在检查连接"
@@ -2297,6 +2343,51 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let turn = generation
         let selectedLanguage = language
         let role = selectedCharacter
+        if useUnifiedGateway {
+            touchSpeechActive = touch
+            turnFinished = true
+            busy = true
+            status = "正在合成"
+            speechTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                do {
+                    let (session, builder) = try self.makeUnifiedSession()
+                    defer { session.invalidateAndCancel() }
+                    guard builder.bearerToken?.isEmpty == false else {
+                        throw UnifiedGatewayError.unauthorized("请先配对统一新网关")
+                    }
+                    guard let req = builder.ttsRequest(text: text, characterId: role, language: selectedLanguage, purpose: touch ? "touch" : "chat") else {
+                        throw UnifiedGatewayError.invalidEndpoint
+                    }
+                    let (audio, resp) = try await session.data(for: req)
+                    guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
+                        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                        throw BridgeError.message("统一网关语音合成失败（HTTP \(code)）")
+                    }
+                    try Task.checkCancellation()
+                    guard turn == self.generation else { return }
+                    let timeline = await Task.detached(priority: .userInitiated) {
+                        SpeechMouthTimeline(audio: audio, text: text, language: selectedLanguage)
+                    }.value
+                    try Task.checkCancellation()
+                    guard turn == self.generation else { return }
+                    let next = try AVAudioPlayer(data: audio)
+                    next.isMeteringEnabled = true
+                    next.delegate = self
+                    guard next.play() else { throw BridgeError.message("音频播放失败") }
+                    self.player = next
+                    self.mouthTimeline = timeline
+                    self.mouthSmoother.reset()
+                    self.caption = text
+                    self.status = "正在播放"
+                } catch {
+                    guard turn == self.generation else { return }
+                    self.stopSpeech()
+                    self.status = error.localizedDescription
+                }
+            }
+            return
+        }
         let token = bridgeToken
         guard !token.isEmpty else { status = "请填写桥接访问令牌"; return }
         touchSpeechActive = touch
@@ -2907,7 +2998,14 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
             guard let self else { return }
             defer { if turn == generation { recordingTask = nil } }
             do {
-                try await connectGateway()
+                if useUnifiedGateway {
+                    let (_, builder) = try makeUnifiedSession()
+                    guard builder.bearerToken?.isEmpty == false else {
+                        throw UnifiedGatewayError.unauthorized("请先配对统一新网关")
+                    }
+                } else {
+                    try await connectGateway()
+                }
                 try Task.checkCancellation()
                 guard turn == generation else { return }
                 try await recorder.start(continuous: voiceSessionActive, pauseSeconds: speechPause)
