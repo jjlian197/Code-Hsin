@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreImage)
+import CoreImage
+#endif
 
 @main
 struct UnifiedGatewayChecks {
@@ -82,6 +85,21 @@ struct UnifiedGatewayChecks {
         expect(UnifiedGatewayPairingURI.parse("aemeath://pair?host=1.2.3.4&port=99999&pin=\(goodPin)&code=ABCD2345") == nil, "invalid port accepted")
         expect(UnifiedGatewayPairingURI.parse("aemeath://pair?host=1.2.3.4&port=8765&pin=bad&code=ABCD2345") == nil, "invalid pin accepted")
 
-        print("PASS: unified gateway pairing, URI parser, request builders, and chunk-split SSE parser")
+        // 5. Offline QR code decode round-trip via CoreImage
+        #if canImport(CoreImage)
+        if let filter = CIFilter(name: "CIQRCodeGenerator") {
+            filter.setValue(uriString.data(using: .utf8), forKey: "inputMessage")
+            filter.setValue("M", forKey: "inputCorrectionLevel")
+            if let qrImage = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)) {
+                let ctx = CIContext()
+                if let png = ctx.pngRepresentation(of: qrImage, format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB()) {
+                    let decoded = UnifiedGatewayQRCodeDecoder.decode(from: png)
+                    expect(decoded == uriString, "QR decode mismatch: \(decoded ?? "nil")")
+                }
+            }
+        }
+        #endif
+
+        print("PASS: unified gateway pairing, URI parser, QR decoder, request builders, and chunk-split SSE parser")
     }
 }

@@ -1,4 +1,5 @@
 import Combine
+import PhotosUI
 import RealityKit
 import SwiftUI
 
@@ -9,6 +10,7 @@ struct CompanionView: View {
     @State private var showConnection = false
     @State private var showChat = false
     @State private var showInteraction = false
+    @State private var selectedPairPhoto: PhotosPickerItem?
     #if DEBUG
     @State private var showCare = ProcessInfo.processInfo.arguments.contains("--care-panel-probe")
     #else
@@ -479,8 +481,26 @@ struct CompanionView: View {
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                 HStack {
                     Button("粘贴链接并配对") { companion.pasteAndPairUnifiedGateway() }
+                    PhotosPicker(selection: $selectedPairPhoto, matching: .images, photoLibrary: .shared()) {
+                        Text("从照片扫码")
+                    }
                     Button("手动配对") { companion.pairUnifiedGateway() }
                     Button("检查能力") { companion.checkUnifiedGatewayCapabilities() }
+                }
+                .onChange(of: selectedPairPhoto) { _, item in
+                    guard let item else { return }
+                    Task { @MainActor in
+                        defer { selectedPairPhoto = nil }
+                        guard let data = try? await item.loadTransferable(type: Data.self) else {
+                            companion.unifiedGatewayStatus = "无法读取所选照片"
+                            return
+                        }
+                        guard let decoded = UnifiedGatewayQRCodeDecoder.decode(from: data) else {
+                            companion.unifiedGatewayStatus = "照片中未识别到二维码，请换清晰的照片或使用粘贴链接"
+                            return
+                        }
+                        companion.applyPairingURI(decoded, autoPair: true)
+                    }
                 }
                 if !companion.unifiedGatewayStatus.isEmpty {
                     Text(companion.unifiedGatewayStatus).font(.caption2).foregroundStyle(.secondary)

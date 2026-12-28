@@ -3,6 +3,9 @@ import CryptoKit
 #if canImport(Security)
 import Security
 #endif
+#if canImport(CoreImage)
+import CoreImage
+#endif
 
 /// Wire models and pure helpers for the unified Pinned-HTTPS `mac-gateway` (`/api/v1/*`).
 /// Kept independent of `CompanionStore` so the 3D companion engine can later move into
@@ -81,6 +84,32 @@ public struct UnifiedGatewayPairingURI: Equatable, Sendable {
         )
     }
 }
+
+#if canImport(CoreImage)
+/// Offline QR code decoder for photos picked via `PhotosPicker` (no raw camera permission needed).
+public enum UnifiedGatewayQRCodeDecoder {
+    public static func decode(from imageData: Data) -> String? {
+        guard let ciImage = CIImage(data: imageData) else { return nil }
+        let context = CIContext(options: [.useSoftwareRenderer: false])
+        guard let detector = CIDetector(
+            ofType: CIDetectorTypeQRCode,
+            context: context,
+            options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]
+        ) else {
+            return nil
+        }
+        let features = detector.features(in: ciImage)
+        for feature in features {
+            if let qr = feature as? CIQRCodeFeature,
+               let message = qr.messageString?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !message.isEmpty {
+                return message
+            }
+        }
+        return nil
+    }
+}
+#endif
 
 public enum UnifiedGatewaySSEEvent: Equatable, Sendable {
     case delta(turnId: String, characterId: String, text: String)
