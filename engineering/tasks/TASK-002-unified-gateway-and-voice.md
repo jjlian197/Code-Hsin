@@ -77,11 +77,17 @@
 | 覆盖升级与回退演练 | 覆盖安装新版 AVP Build；模拟 Mac 端回退旧版 `mac-gateway` | AVP 原有 16 项设置保留；Mac 侧 `launchctl` 切回旧软链后音箱与 iPhone 立即恢复 | 待 Mac mini 部署阶段执行 |
 
 ## 交付与交接
-- **当前状态**：**阶段 1–3 已全部落地并通过编译与离线契约测试（Build 47 旧 WebSocket 模式默认保留，新网关通过「使用统一新网关（Pinned-HTTPS）」开关切换；未修改线上运行中的 LaunchAgent）**。
+- **当前状态**：**Mac mini 统一新网关已部署上线并验证健康，visionOS 工程已默认切换至新网关并升至 `1.0.0 / Build 48`（待打包安装 AVP 做最终真机配对与全链路验收）**。
   - 爱弥斯已按用户确认**继续沿用本机 Hermes (`aemeath-voice`)**；心默认走 PC 桥接 Hermes 与 `hsin` 中日音色。
-  - `aemeath-ios-remote/mac-gateway`（提交 `8f00cba`）：新增 `spatial_intent_sidecar.py`、`pc_bridge_adapter.py`、`tests/test_unified_gateway.py`，扩展 `ios_gateway.py` 与 `ios_gateway_extensions.py`（`test_unified_gateway.py` 10/10 OK）。
-  - `Code-Hsin`：已将 `UnifiedGatewayClient.swift` 加入 `HsinVision.xcodeproj`，并在 `CompanionStore.swift` / `CompanionView.swift` 接入配对（8 位配对码 + 证书 SHA-256 指纹 + Keychain 存储）、能力诊断、STT/SSE 分句对话、取消打断与空间回执上报；`python3 engineering/check.py`（94 Python + 8/8 Swift）通过，`xcodebuild`（`xrsimulator`, `arm64`, `CODE_SIGNING_ALLOWED=NO`）**`BUILD SUCCEEDED`**。
-- **尚未完成（阶段 4：真机联调与旧网关退役）**：
-  - 在 Mac mini 私有目录准备 `pc-bridge.json`（权限 `0600`），同步新版 `mac-gateway`（保留 `releases/` 回退软链）。
-  - 打包 Build 48（或本地开发签名安装），先验证 **旧 iPhone 遥控器 0 回归**，再验证 **AVP 真机配对统一新网关 + 心/爱弥斯文字/语音/取消/空间指令全链路**。
-  - 确认稳定后，另开收尾提交正式退役 `Code-Hsin/tools/hsin_vision_gateway.py`。
+  - **Mac mini 现网部署（2026-12-28）**：
+    - 旧文件备份后缀：`.pre-unified-20261228-093303`（位于 `~/.local/share/hermes-voice-node/current/music-bridge/`）。
+    - 已写入私有 `~/.local/share/hermes-voice-node/ios-gateway/pc-bridge.json`（权限 `0600`，仅含 `url` / `token` / `timeout`，未入库未打印）。
+    - 已同步 `ios_gateway.py`、`ios_gateway_extensions.py`、`pc_bridge_adapter.py`、`spatial_intent_sidecar.py` 并通过 `launchctl kickstart -k gui/$(id -u)/ai.hermes.ios-music-gateway` 重启（`state = running`, PID `65533`）。
+    - 探针验证：`GET /api/v1/health` → `200`；未鉴权访问 `/api/v1/chat/capabilities`、`/api/v1/chat/cancel`、`/api/v1/spatial/receipt` → 全部 `401`。
+    - 内部 `get_capabilities()` 显示：`aemeath`（local_hermes）、`hsin`（pc_bridge）的 `chat_ready` / `tts_ready` 与全部 4 种 STT（`auto` / `zhipu` / `local` / `pc_bridge`）均为 `true`。
+    - **一键回退命令**：将 `*.pre-unified-20261228-093303` 覆盖回原文件名并执行 `launchctl kickstart -k gui/$(id -u)/ai.hermes.ios-music-gateway`。
+  - **`Code-Hsin` Build 48**：`useUnifiedGateway` 默认改为 `true`（保留设置开关可切回），`CURRENT_PROJECT_VERSION` 升至 `48`。
+- **尚未完成（阶段 4 收尾）**：
+  - 将 Build 48 打包/上传 TestFlight（或本地开发签名安装 AVP），用 `ios_gateway.py pair-code` 生成 8 位配对码完成 AVP 真机配对与全链路验收。
+  - 同时确认 **旧 iPhone 遥控器 0 回归**。
+  - 全部确认稳定后，另开收尾提交正式退役 `Code-Hsin/tools/hsin_vision_gateway.py`。

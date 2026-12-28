@@ -214,7 +214,7 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var gatewayURL = UserDefaults.standard.string(forKey: "gatewayURL") ?? "" {
         didSet { if gatewayURL != oldValue { stopSpeech(disconnect: true); gatewayToken = credential(for: gatewayURL) ?? "" } }
     }
-    @Published var useUnifiedGateway = UserDefaults.standard.bool(forKey: "useUnifiedGateway") {
+    @Published var useUnifiedGateway = UserDefaults.standard.object(forKey: "useUnifiedGateway") as? Bool ?? true {
         didSet { UserDefaults.standard.set(useUnifiedGateway, forKey: "useUnifiedGateway") }
     }
     @Published var unifiedGatewayHost = UserDefaults.standard.string(forKey: "unifiedGatewayHost") ?? ""
