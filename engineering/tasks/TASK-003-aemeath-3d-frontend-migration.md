@@ -29,8 +29,8 @@
    - 更新 `.gitignore` 与 `AemeathRemote.xcodeproj`，运行本机资源同步脚本，完成 `swift test`（双包）与 `xcodebuild`（`iphonesimulator`, `CODE_SIGNING_ALLOWED=NO`）编译验证。
 4. **Phase 1d · iPhone 真机验收**
    - 真机安装验证 3D 爱弥斯外观/打光、待机呼吸/眨眼、文字/语音对话口型同步、触摸动作、收起/展开与键盘联动、热度和帧率表现。
-5. **Phase 2 · 扩展 `aemeath-ios-remote` 的 visionOS Target**（Phase 1 真机稳定后开启）
-6. **Phase 3 · 从 `Code-Hsin` 彻底剥离爱弥斯代码与 116 MB 私有资源**（Phase 1/2 验收闭环后执行）
+5. **Phase 2 · 扩展 `aemeath-ios-remote` 的 visionOS Target**：**已跳过（2026-12-29 用户决策）**——AVP 端后续仅保留使用「心（Hsin）」，不再在 `aemeath-ios-remote` 维护 visionOS Target。
+6. **Phase 3 · 从 `Code-Hsin` 彻底剥离爱弥斯代码与 116 MB 私有资源**（Phase 1 已真机验收并推送，可按需执行）。
 
 ## 验收矩阵
 
@@ -42,5 +42,5 @@
 | iPhone 其余 4 个 Tab | 搜索、正在播放、歌词、场景、设备页 | 与改动前完全一致，0 回归 | 待真机验收 |
 
 ## 交付与交接
-- **当前状态**：Phase 1（iPhone 3D 伴侣舞台）已通过 TestFlight `1.0 (Build 12)` 真机验收并推送远端（`aemeath-ios-remote` `main @ a85e46d`）。下一步可推进 Phase 2（visionOS Target 并入）与 Phase 3（从 `Code-Hsin` 剥离爱弥斯）。
+- **当前状态**：Phase 1（iPhone 3D 伴侣舞台）已通过 TestFlight `1.0 (Build 12)` 真机验收并推送远端（`aemeath-ios-remote` `main @ a85e46d`）；Phase 2（visionOS Target）按用户决策跳过（AVP 端后续只用 Hsin）。后续可按需推进 Phase 3（从 `Code-Hsin` 剥离爱弥斯代码与 116 MB 私有资源）。
 - **回退方式**：`aemeath-ios-remote` 改动均在独立 Package 与新增 View 中，可随时按 commit 回退；`Code-Hsin` 在 Phase 3 前零破坏性改动。
