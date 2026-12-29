@@ -389,18 +389,13 @@ struct CompanionView: View {
 
     private var connectionPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("角色", selection: $companion.selectedCharacter) {
-                Text("心").tag("hsin")
-                Text("爱弥斯").tag("aemeath")
+            Text("当前角色：心（Hsin）").font(.subheadline.weight(.medium))
+            Picker("形态", selection: $companion.selectedForm) {
+                Text("一阶段").tag("first")
+                Text("二阶段").tag("second")
             }.pickerStyle(.segmented)
-            if companion.selectedCharacter == "hsin" {
-                Picker("形态", selection: $companion.selectedForm) {
-                    Text("一阶段").tag("first")
-                    Text("二阶段").tag("second")
-                }.pickerStyle(.segmented)
-            }
             Picker("聊天后端", selection: $companion.chatProvider) {
-                Text(companion.selectedCharacter == "hsin" ? "角色默认 · PC Hermes" : "角色默认 · OpenClaw").tag("default")
+                Text("角色默认 · Mac Hermes").tag("default")
                 Text("DeepSeek").tag("deepseek")
                 Text("OpenClaw").tag("openclaw")
                 Text("Hermes").tag("hermes")

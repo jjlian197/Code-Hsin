@@ -3,13 +3,14 @@ import Foundation
 @main
 struct TouchSpeechChecks {
     static func main() throws {
-        for role in ["hsin", "aemeath"] {
+        for role in ["hsin"] {
             for language in ["zh", "ja"] {
                 for part in ["head", "left_hand", "right_hand", "chest", "body"] {
                     precondition(TouchSpeech.phrase(role: role, language: language, part: part) != nil)
                 }
             }
         }
+        precondition(TouchSpeech.phrase(role: "aemeath", language: "zh", part: "body") == nil)
         precondition(TouchSpeech.phrase(role: "other", language: "zh", part: "body") == nil)
         precondition(TouchSpeech.phrase(role: "hsin", language: "zh", part: "unknown") == nil)
         func eligible(_ enabled: Bool = true, _ visible: Bool = true, _ busy: Bool = false,

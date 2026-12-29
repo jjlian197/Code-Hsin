@@ -114,7 +114,7 @@ struct SpatialIntentGate {
 
     mutating func configure(enabled: Bool, character: String, form: String, now: Double) -> [SpatialIntentResult] {
         let events = revoke(reason: "空间控制设置已变化", phase: "stopped", now: now)
-        self.enabled = enabled && ["hsin", "aemeath"].contains(character) && ["first", "second"].contains(form)
+        self.enabled = enabled && character == "hsin" && ["first", "second"].contains(form)
         characterID = character; formID = form
         sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased(); epoch = 0
         seen = [:]; sequences = [:]

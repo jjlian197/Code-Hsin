@@ -30,7 +30,7 @@
 4. **Phase 1d · iPhone 真机验收**
    - 真机安装验证 3D 爱弥斯外观/打光、待机呼吸/眨眼、文字/语音对话口型同步、触摸动作、收起/展开与键盘联动、热度和帧率表现。
 5. **Phase 2 · 扩展 `aemeath-ios-remote` 的 visionOS Target**：**已跳过（2026-12-29 用户决策）**——AVP 端后续仅保留使用「心（Hsin）」，不再在 `aemeath-ios-remote` 维护 visionOS Target。
-6. **Phase 3 · 从 `Code-Hsin` 彻底剥离爱弥斯代码与 116 MB 私有资源**（Phase 1 已真机验收并推送，可按需执行）。
+6. **Phase 3 · 从 `Code-Hsin` 彻底剥离爱弥斯代码与 116 MB 私有资源**：**已完成（2026-12-29）**——私有资源已无损迁移至 `/Volumes/D - Data/Xiaomi/aemeath-3d-assets/`（同步更新 `aemeath-ios-remote/scripts/sync-aemeath-3d-assets.sh`），`HsinVision` 已移除爱弥斯分支与资源引用，回归纯「心（Hsin）」一/二阶段。
 
 ## 验收矩阵
 
@@ -39,8 +39,10 @@
 | 离线开发环境 | 运行 `AemeathCompanion3D` 与 `AemeathRemoteCore` 的 `swift test` | 全部单测通过，覆盖 PCM 五元音口型、平滑器、触摸冷却、舞台状态转换 | ✅ 已通过：`AemeathCompanion3D` 5/5 通过（0.044s）；`AemeathRemoteCore` 41/41 通过（0.042s） |
 | iOS 模拟器（无/有私有资源） | 编译并检查缺省降级与资源加载路径 | `xcodebuild` 编译 0 错误；无模型时优雅降级不崩溃，有模型时正常加载 `Aemeath.usdz` 与 `Motions/` | ✅ 已通过：`xcodebuild -scheme AemeathRemote -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO` `BUILD SUCCEEDED`（新增 3D 代码 0 告警）；Bundle 已包含 `Resources/Aemeath.usdz`（80M）与 `Resources/Motions/`（36M），且 `git status -uall` 确认私有资产已被 `.gitignore` 完全隔离 |
 | iPhone 真机已配对 Mac 网关 | 打开默认首页「爱弥斯」发文字与语音、点播报、触摸角色、拖拽旋转、收起/展开舞台 | 3D 爱弥斯随真实音频实时张嘴对口型、思考/说话动作切换自然、触摸触发动作与短句、键盘弹出不遮挡输入框 | ✅ 已通过（TestFlight `1.0 (Build 12)` 真机验收满意：已修复动作切换直接 handoff、全身 70% 窗口取景、近景留头顶余量、双指缩放与拖动、移除下眼睑 `smile` 变形并修复 `m21/m23/m24` 胸甲下缘误镂空） |
-| iPhone 其余 4 个 Tab | 搜索、正在播放、歌词、场景、设备页 | 与改动前完全一致，0 回归 | 待真机验收 |
+| iPhone 其余 4 个 Tab | 搜索、正在播放、歌词、场景、设备页 | 与改动前完全一致，0 回归 | 用户验收满意并已推送远端 |
+| `Code-Hsin` Phase 3 剥离验证 | 迁移 116 MB 爱弥斯私有资源、移除 `HsinVision` 爱弥斯分支与资源引用，运行 `engineering/check.py` 与 `xcodebuild -scheme HsinVision -sdk xrsimulator` | Python/Swift 检查全绿；`HsinVision.app` 仅打包 `Characters/{HsinFirst,HsinSecond}` | ✅ 已通过：Python 94 tests OK（6 skipped）；Swift 8/8 PASS；`HsinVision` visionOS 模拟器 `BUILD SUCCEEDED`（Bundle 无 `Aemeath.usdz` 与顶层 `Motions/`） |
 
 ## 交付与交接
-- **当前状态**：Phase 1（iPhone 3D 伴侣舞台）已通过 TestFlight `1.0 (Build 12)` 真机验收并推送远端（`aemeath-ios-remote` `main @ a85e46d`）；Phase 2（visionOS Target）按用户决策跳过（AVP 端后续只用 Hsin）。后续可按需推进 Phase 3（从 `Code-Hsin` 剥离爱弥斯代码与 116 MB 私有资源）。
-- **回退方式**：`aemeath-ios-remote` 改动均在独立 Package 与新增 View 中，可随时按 commit 回退；`Code-Hsin` 在 Phase 3 前零破坏性改动。
+- **当前状态**：**DONE（2026-12-29）**——Phase 1（iPhone 3D 伴侣舞台）已通过 TestFlight `1.0 (Build 12)` 真机验收并推送远端；Phase 2（visionOS Target）按用户决策跳过；Phase 3（剥离 `Code-Hsin` 中的爱弥斯分支与 116 MB 私有资源）已完成并验证通过。
+- **资产独立来源**：爱弥斯私有 USDZ 与动作已迁移至本机 `/Volumes/D - Data/Xiaomi/aemeath-3d-assets/`，供 `aemeath-ios-remote/scripts/sync-aemeath-3d-assets.sh` 使用。
+- **回退方式**：`aemeath-ios-remote` 与 `Code-Hsin` 改动均独立提交，可按 commit 回退；私有资产无损保留在独立目录。

@@ -28,7 +28,7 @@ struct FocusTimer: Codable, Equatable {
         [focusMinutes, shortMinutes, longMinutes].allSatisfy { (1...180).contains($0) } && (1...12).contains(longEvery)
         && completedFocus >= 0 && completedFocus < 1000000 && remaining.isFinite && (0...10800).contains(remaining)
         && (deadline.map { $0.timeIntervalSince1970.isFinite && (0...4102444800).contains($0.timeIntervalSince1970) } ?? true) && ((state == .running) == (deadline != nil))
-        && ["hsin", "aemeath"].contains(owner)
+        && owner == "hsin"
     }
     mutating func start(at now: Date, character: String) {
         guard state == .idle || state == .completed else { return }
@@ -127,7 +127,7 @@ final class CompanionCare: ObservableObject {
         timer = load("timer", fallback: FocusTimer(), valid: { $0.valid })
     }
     func select(_ role: String, uptime: Double) {
-        guard ["hsin", "aemeath"].contains(role) else { return }
+        guard role == "hsin" else { return }
         character = role; lastRewardedTurn = nil
         mood = load("mood-" + role, fallback: CompanionMood(), valid: { $0.valid })
         mood.mood = "calm"; mood.moodUntil = 0; mood.lastInteraction = uptime

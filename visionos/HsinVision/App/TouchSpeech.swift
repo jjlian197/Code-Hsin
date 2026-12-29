@@ -10,8 +10,6 @@ enum TouchSpeech {
         switch (role, language) {
         case ("hsin", "zh"): return ["嗯？御者，怎么啦？", "走吧，陪你逛逛。", "御者，这里可不行喔。", "御者，我在听。"][index]
         case ("hsin", "ja"): return ["あら、御者。どうしたの？", "行きましょう、御者。", "御者、そこはだめよ。", "御者、聞いているわ。"][index]
-        case ("aemeath", "zh"): return ["父亲，怎么啦？", "父亲，陪我一起走吧。", "父亲，请温柔一点。", "父亲，我在这里陪着你。"][index]
-        case ("aemeath", "ja"): return ["父さん、どうしたの？", "父さん、一緒に歩こう。", "父さん、優しくしてね。", "父さん、そばにいるよ。"][index]
         default: return nil
         }
     }

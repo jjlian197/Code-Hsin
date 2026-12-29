@@ -225,8 +225,11 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var unifiedSessionIdByCharacter: [String: String] = [:]
     @Published var gatewayToken = ""
     @Published var inputText = ""
-    @Published var selectedCharacter = UserDefaults.standard.string(forKey: "selectedCharacter") ?? "aemeath" {
-        didSet { if selectedCharacter != oldValue { changeCharacter(); UserDefaults.standard.set(selectedCharacter, forKey: "selectedCharacter") } }
+    @Published var selectedCharacter = "hsin" {
+        didSet {
+            if selectedCharacter != "hsin" { selectedCharacter = "hsin"; return }
+            if selectedCharacter != oldValue { changeCharacter(); UserDefaults.standard.set(selectedCharacter, forKey: "selectedCharacter") }
+        }
     }
     @Published var selectedForm = UserDefaults.standard.string(forKey: "selectedForm") ?? "first" {
         didSet { if selectedForm != oldValue { changeCharacter(); UserDefaults.standard.set(selectedForm, forKey: "selectedForm") } }
@@ -234,10 +237,10 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var chatProvider = "default" {
         didSet { if chatProvider != oldValue { stopSpeech(); selectHistory(); UserDefaults.standard.set(chatProvider, forKey: "chatProvider." + selectedCharacter) } }
     }
-    var characterName: String { selectedCharacter == "hsin" ? "心" : "爱弥斯" }
-    var resourceDirectory: String? { selectedCharacter == "hsin" ? "Characters/Hsin" + (selectedForm == "second" ? "Second" : "First") : nil }
-    var modelResource: String { resourceDirectory ?? "Aemeath" }
-    private var motionResourceDirectory: String { resourceDirectory.map { $0 + "/Motions" } ?? "Motions" }
+    var characterName: String { "心" }
+    var resourceDirectory: String? { "Characters/Hsin" + (selectedForm == "second" ? "Second" : "First") }
+    var modelResource: String { resourceDirectory ?? "Characters/HsinFirst" }
+    private var motionResourceDirectory: String { (resourceDirectory ?? "Characters/HsinFirst") + "/Motions" }
     @Published private(set) var spatialModelCapability: SpatialModelCapability?
     @Published private(set) var spatialModelNotice = "移动资源正在检查"
     var spatialBodyRadius: Float { Float(spatialModelCapability?.bodyRadius ?? 0.32) * Float(placement.scale) }
@@ -1125,7 +1128,6 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         placement = ModelPlacement.load(role: selectedCharacter)
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--physics-probe") { clothPhysics = true }
-        if ProcessInfo.processInfo.arguments.contains("--character-aemeath") { selectedCharacter = "aemeath" }
         if ProcessInfo.processInfo.arguments.contains("--form-first") { selectedForm = "first" }
         if ProcessInfo.processInfo.arguments.contains("--character-hsin") { selectedCharacter = "hsin" }
         if ProcessInfo.processInfo.arguments.contains("--form-second") { selectedForm = "second" }
@@ -1265,7 +1267,7 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
         behaviorResources = nil
         motions.removeAll()
         motionDurations.removeAll()
-        guard let url = Bundle.main.url(forResource: selectedCharacter == "hsin" ? "Hsin" : "Aemeath", withExtension: "usdz", subdirectory: directory) else {
+        guard let directory, let url = Bundle.main.url(forResource: "Hsin", withExtension: "usdz", subdirectory: directory) else {
             status = "缺少开发模型，请先运行资源准备工具"
             return
         }
@@ -1274,7 +1276,7 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
             guard requestedResource == modelResource, requestedGeneration == modelGeneration, requestedMode == spatialScene.mode else { return }
             loaded.scale = SIMD3<Float>(repeating: 0.35)
             loaded.position = SIMD3<Float>(0, -0.53, 0)
-            let motionDirectory = directory.map { $0 + "/Motions" } ?? "Motions"
+            let motionDirectory = directory + "/Motions"
             presentation = CharacterPresentation()
             modelFloor = 0
             presentationBaseOrientation = loaded.orientation
@@ -2012,7 +2014,7 @@ final class CompanionStore: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     private func selectHistory() {
-        guard ["hsin", "aemeath"].contains(selectedCharacter),
+        guard selectedCharacter == "hsin",
               ["default", "deepseek", "openclaw", "hermes", "ollama"].contains(chatProvider) else { return }
         updateHistory { try $0.select(character: selectedCharacter, provider: chatProvider) }
     }

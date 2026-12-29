@@ -10,8 +10,6 @@
 		A1 /* HsinVisionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1 /* HsinVisionApp.swift */; };
 		A2 /* CompanionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2 /* CompanionStore.swift */; };
 		A3 /* CompanionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3 /* CompanionView.swift */; };
-		A4 /* Aemeath.usdz in Resources */ = {isa = PBXBuildFile; fileRef = B4 /* Aemeath.usdz */; };
-		A6 /* Motions in Resources */ = {isa = PBXBuildFile; fileRef = B7 /* Motions */; };
 		A7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8 /* Assets.xcassets */; };
 		A8 /* Characters in Resources */ = {isa = PBXBuildFile; fileRef = B9 /* Characters */; };
 		A9 = {isa = PBXBuildFile; fileRef = B10; };
@@ -53,9 +51,7 @@
 		B1 /* HsinVisionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HsinVisionApp.swift; sourceTree = "<group>"; };
 		B2 /* CompanionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionStore.swift; sourceTree = "<group>"; };
 		B3 /* CompanionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionView.swift; sourceTree = "<group>"; };
-		B4 /* Aemeath.usdz */ = {isa = PBXFileReference; lastKnownFileType = file; path = Aemeath.usdz; sourceTree = "<group>"; };
 		B5 /* HsinVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HsinVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B7 /* Motions */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Motions; sourceTree = "<group>"; };
 		B8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B9 /* Characters */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Characters; sourceTree = "<group>"; };
 		B10 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechMouthTimeline.swift; sourceTree = "<group>"; };
@@ -134,8 +130,6 @@
 		C5 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				B4 /* Aemeath.usdz */,
-				B7 /* Motions */,
 				B9 /* Characters */,
 			);
 			path = Resources;
@@ -198,8 +192,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A4 /* Aemeath.usdz in Resources */,
-				A6 /* Motions in Resources */,
 				A8 /* Characters in Resources */,
 				A7 /* Assets.xcassets in Resources */,
 			);

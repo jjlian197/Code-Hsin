@@ -763,14 +763,14 @@ struct SpatialModeButton: View {
 
     private func runCycle() async {
         guard companion.isSpatial, await waitReady() else { return }
-        _ = companion.recordSpatialCheckpoint("aemeath-open")
+        _ = companion.recordSpatialCheckpoint("hsin-open")
         companion.requestPosture(lying: true, preserveGesture: true)
         for _ in 0..<200 {
             if companion.posture.phase == .sideLying { break }
             try? await Task.sleep(for: .milliseconds(100))
         }
         try? await Task.sleep(for: .seconds(1))
-        _ = companion.recordSpatialCheckpoint("aemeath-lying")
+        _ = companion.recordSpatialCheckpoint("hsin-lying")
         companion.selectedForm = "first"
         companion.selectedCharacter = "hsin"
         guard await waitReady() else { return }
